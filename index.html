@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1c20">
+<title>Einsätze BF</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="status"></div>
+
+<section id="t-dash">
+  <h1>Dashboard</h1>
+  <button type="button" class="sel bold" id="jbtn"><span id="jlab">Alle Jahre</span></button>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h3>Einsätze</h3><div id="c-kat"></div></div>
+  <div class="card"><h3>Einsätze pro Jahr</h3><div id="c-jahr"></div>
+    <div class="seg" id="jv-seg" style="margin-top:16px"><button type="button" data-m="ytd">bis heute</button><button type="button" data-m="full">Ganze Jahre</button></div>
+    <div id="s-jv"></div></div>
+  <div class="card"><h3 id="h-th">TOP 5 Hilfeleistungen</h3><div id="c-th"></div></div>
+  <div class="card"><h3 id="h-tf">TOP 5 Feuer</h3><div id="c-tf"></div></div>
+  <div class="card"><h3 id="h-tr">TOP 5 Rettungsdienst</h3><div id="c-tr"></div></div>
+  <div class="card"><h3>Dienste nach Funktion</h3><div id="c-fu"></div></div>
+  <div class="card"><h3>Einsätze nach Funktion</h3><div id="c-efu"></div></div>
+  <div class="card"><h3>Wochentage</h3><div id="s-wt"></div></div>
+  <div class="card"><h3>Monate</h3><div id="s-mo"></div></div>
+  <div class="card"><h3>Einsätze pro Dienst</h3><div id="s-mf"></div></div>
+  <div class="card"><h3 id="h-hm">Heatmap</h3><div id="s-hm"></div></div>
+  <div class="card"><h3>Dienste auf FRW</h3><div id="c-w"></div></div>
+</section>
+
+<section id="t-erf" class="on">
+  <h1>Erfassen</h1>
+  <div class="g21">
+    <div><label>Datum</label><button id="dbtn" type="button" class="sel"><span id="dlab"></span></button></div>
+    <div><label>Dienstfrei</label><button type="button" class="sel" id="ba"><span id="va">–</span></button></div>
+  </div>
+  <div id="kombox" hidden><label>Kommentar</label><input id="kom" class="txt" maxlength="200"></div>
+  <input id="ddatum" type="date" class="ghost" tabindex="-1">
+  <div class="g3">
+    <div><label>Wache</label><button type="button" class="sel" id="bw"><span id="vw"></span></button></div>
+    <div><label>Fahrzeug</label><button type="button" class="sel" id="bf"><span id="vf"></span></button></div>
+    <div><label>Funktion</label><button type="button" class="sel" id="bu"><span id="vu"></span></button></div>
+  </div>
+  <button id="start" class="primary">Dienst beginnen</button>
+
+  <h2>Einsatz hinzufügen</h2>
+  <div class="mut" id="cur"></div>
+  <div class="g4">
+    <button type="button" class="sel" id="e-f">Feuer</button>
+    <button type="button" class="sel" id="e-h">TH</button>
+    <button type="button" class="sel" id="e-r">Rettung</button>
+    <button type="button" class="sel" id="e-s">Sonstige</button>
+  </div>
+
+  <button id="upload" class="primary">Übertragen</button>
+
+  <h2>Neueste Einträge (lokal)</h2>
+  <div id="liste"></div>
+</section>
+
+<section id="t-dienste">
+  <h1>Dienste</h1>
+  <div id="dlist"></div>
+  <button id="mehr">Mehr anzeigen</button>
+</section>
+
+<section id="t-plan">
+  <h1>Dienstplan</h1>
+  <div class="jahr">
+    <button type="button" class="pf" id="pzur" aria-label="Voriges Jahr">‹</button>
+    <button type="button" id="pbtn"><span id="plab"></span></button>
+    <button type="button" class="pf" id="pvor" aria-label="Nächstes Jahr">›</button>
+  </div>
+  <div id="pgrid"></div>
+  <div class="card"><div id="panz" class="tiles"></div></div>
+  <div class="card"><h3>Kilometer</h3><div id="pkm"></div></div>
+</section>
+
+<section id="t-set">
+  <h2 style="margin-top:6px">Einstellungen</h2>
+  <label>Repo (Besitzer/Name)</label>
+  <input id="repo" placeholder="DanielS1290/EinsaetzeBF_data">
+  <label>GitHub-Token</label>
+  <input id="token" type="password" placeholder="github_pat_...">
+
+  <h2>Anzeige</h2>
+  <label><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
+  <button type="button" id="fsbtn">Vollbild ein/aus</button>
+
+  <h2>Daten im Repo sichern</h2>
+  <button id="sichern" class="primary">Jetzt sichern</button>
+  <button id="restore">Daten aus Repo wiederherstellen</button>
+  <label style="margin-top:16px"><input id="auto" type="checkbox"> Beim Öffnen automatisch übertragen</label>
+  <button id="save">Speichern</button>
+  <a class="lnk" href="https://github.com/DanielS1290/EinsaetzeBF_data" target="_blank" rel="noopener">Repo öffnen</a>
+  <div class="mut" style="margin-top:12px">
+    Gesichert werden alle lokalen Einträge (<code>backup/daten.json</code>) im privaten Daten-Repo. Die App selbst liegt auf GitHub Pages und aktualisiert sich beim Start automatisch.
+  </div>
+  <div class="mut" style="margin-top:12px;line-height:1.7" id="lastsave"></div>
+  <div class="mut" style="margin-top:16px" id="ver"></div>
+</section>
+
+<div id="dsheet" class="sheet" hidden><div class="sheet-in"><div id="dopts"></div></div></div>
+
+<div id="psheet" class="sheet top" hidden><div class="sheet-in"><div id="popts"></div></div></div>
+
+<nav>
+  <button data-tab="t-dash">Dashboard</button>
+  <button data-tab="t-erf" class="on">Erfassen</button>
+  <button data-tab="t-dienste">Dienste</button>
+  <button data-tab="t-plan">Dienstplan</button>
+  <button data-tab="t-set" class="ico" aria-label="Sicherung und Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+</nav>
+
+<div id="setup" hidden><div class="box">
+  <h1>Einsätze BF</h1>
+  <div class="mut">Ersteinrichtung: Die Daten liegen in deinem privaten GitHub-Repository. Der Token bleibt nur auf diesem Gerät.</div>
+  <label>Daten-Repository (Besitzer/Name)</label>
+  <input id="su-repo" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>GitHub-Token</label>
+  <input id="su-token" type="password" placeholder="github_pat_..." autocomplete="off">
+  <button type="button" id="su-go" class="primary">Verbinden</button>
+  <div id="su-msg"></div>
+</div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
