@@ -1,5 +1,5 @@
 
-const VERSION = '2026-12-09.4';
+const VERSION = '2026-12-09.5';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -84,6 +84,11 @@ function alleDienste(){
   return out;
 }
 let dienstSel = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
+const SEPT = '\u00a0 · \u00a0';
+const schichtName = i => i === 0 ? 'Früh' : i === 1 ? 'Spät' : (i + 1) + '.';
+const dienstLabel = (x, i, html) => html
+  ? `${schichtName(i)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
+  : [schichtName(i), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
 const lokaleFuer = d => alleDienste().filter(x => x.src === 'l' && x.d === d);
 const dienstFuer = d => { const l = lokaleFuer(d); return l.find(x => x.id === dienstSel) || l[l.length-1] || null; };
 
@@ -372,7 +377,7 @@ function buildDatum(){
   if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
   const c = dienstFuer(datumSel);
   $('dselbox').hidden = lk.length < 2;
-  if (c && lk.length > 1) $('dslab').textContent = `${lk.findIndex(x => x.id === c.id) + 1}. ${c.f} ${c.fu} · FRW ${c.w}`;
+  if (c && lk.length > 1) $('dslab').innerHTML = dienstLabel(c, lk.findIndex(x => x.id === c.id), true);
   $('cur').textContent = c ? `Einsätze für ${fmtD(c)} ${c.f} ${c.fu} · ${c.e.length} bisher` : `Für ${fmtD({d:datumSel})} kein lokaler Dienst – erst „Dienst beginnen“.`;
 }
 
@@ -405,7 +410,7 @@ $('dbtn').onclick = () => openSheet('Datum',
     } else { datumSel = v; datumCustom = false; buildDatum(); }
   });
 $('dsel').onclick = () => openSheet('Dienst',
-  [{items: lokaleFuer(datumSel).map((x, i) => ({v:x.id, t:`${i+1}. ${x.f} ${x.fu} · FRW ${x.w} · ${x.e.length} Einsätze`, on:x.id === (dienstFuer(datumSel) || {}).id}))}],
+  [{items: lokaleFuer(datumSel).map((x, i) => ({v:x.id, t:dienstLabel(x, i, false) + SEPT + x.e.length + ' Einsätze', on:x.id === (dienstFuer(datumSel) || {}).id}))}],
   v => { dienstSel = v; buildDatum(); });
 $('ddatum').onchange = () => { if ($('ddatum').value) { datumSel = $('ddatum').value; datumCustom = true; buildDatum(); } };
 
@@ -521,7 +526,7 @@ function renderErf(){
       : x.type === 'korr' ? (x.del ? 'Gelöscht: Eintrag aus der Historie' : 'Geändert: ' + (x.art ? abwSpan(x.art) : dienst()))
       : `<span style="color:${stCol(x.stichwort)}">${esc(x.stichwort)}</span>`;
     const st = x.sent ? '<span class="sent">✓</span>' : '<span class="open">offen</span>';
-    return `<div class="row"><span><span class="dt">${x.datum.slice(8,10)}.${x.datum.slice(5,7)}.${x.zeit ? ' - ' + x.zeit : ''}</span>${SEP}${text}</span><span>${st} <button class="del" data-id="${x.id}">✕</button></span></div>`;
+    return `<div class="row"><span class="rl"><span class="dt">${x.datum.slice(8,10)}.${x.datum.slice(5,7)}.${x.zeit ? ' - ' + x.zeit : ''}</span><span class="sp">${SEP}</span><span class="tx">${text}</span></span><span class="rr">${st} <button class="del" data-id="${x.id}">✕</button></span></div>`;
   }).join('') || '<div class="row">Noch nichts erfasst.</div>';
   document.querySelectorAll('#liste .del').forEach(b => b.onclick = () => delEvent(b.dataset.id));
 }

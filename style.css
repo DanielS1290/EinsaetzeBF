@@ -64,6 +64,10 @@
   .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
   .dt{display:inline-block;min-width:7em;font-variant-numeric:tabular-nums}
   .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .row .rl{display:flex;align-items:flex-start;min-width:0;flex:1}
+  .row .rl .dt,.row .rl .sp{flex:none;white-space:nowrap}
+  .row .rl .tx{flex:1;min-width:0}
+  .row .rr{display:flex;align-items:center;gap:4px;flex:none;white-space:nowrap}
   .sent{color:#6ee787}.open{color:#ffc857}
   .dz{display:grid;grid-template-columns:96px 1fr;column-gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
   .kz{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
@@ -101,7 +105,7 @@
   .sheet-in button.xc{width:36px;height:36px;padding:0;text-align:center;background:#33353c;border-radius:12px;color:#fff!important;font-size:16px;font-weight:700;flex:none}
   .sheet-g{color:var(--mut);font-size:13px;margin:14px 4px 6px}
   .sel:is(#dsel,#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a){position:relative;justify-content:center;padding-left:8px;padding-right:28px;text-align:center}
-  .sel:is(#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a):after{position:absolute;right:10px;top:50%;margin-top:-6px;width:7px;height:7px}
+  .sel:is(#dsel,#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a):after{position:absolute;right:10px;top:50%;margin-top:-6px;width:7px;height:7px}
   .jahr{display:grid;grid-template-columns:52px minmax(0,180px) 52px;justify-content:center;gap:10px;align-items:center}
   .jahr button{margin:0;height:50px}
   .jahr .pf{padding:0;font-size:24px;line-height:1}
