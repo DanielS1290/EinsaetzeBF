@@ -1,5 +1,5 @@
 
-const VERSION = '2026-12-09.2';
+const VERSION = '2026-12-09.3';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -971,25 +971,34 @@ document.addEventListener('touchend', e => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    fsArmed = true;
+    fsArmed = !fsManuell;
     buildDatum();
     if (cfg().auto !== false) doUpload(true);
   }
 });
 
 /* ---------- Vollbild (Fullscreen-API, braucht eine Berührung) ---------- */
-const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement
+  || (window.matchMedia && matchMedia('(display-mode: fullscreen)').matches ? document.documentElement : null);
 function vollbild(an){
   const d = document.documentElement;
   try {
     if (an) { const f = d.requestFullscreen || d.webkitRequestFullscreen; if (f) { const r = f.call(d, {navigationUI:'hide'}); if (r && r.catch) r.catch(() => {}); } }
-    else { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) x.call(document); }
+    else { const x = document.exitFullscreen || document.webkitExitFullscreen; if (x) { const r = x.call(document); if (r && r.catch) r.catch(() => {}); } }
   } catch(e){}
 }
 let fsArmed = true;   // je Start bzw. Rückkehr in die App einmal beim ersten Antippen
-const fsTap = () => { if (fsArmed && cfg().vollbild !== false && !fsEl()) { fsArmed = false; vollbild(true); } };
+let fsManuell = false; // nach manuellem Beenden kein automatisches Vollbild mehr bis zum nächsten Start
+const fsTap = e => {
+  if (e && e.target && e.target.closest && e.target.closest('#fsbtn')) return;
+  if (fsArmed && !fsManuell && cfg().vollbild !== false && !fsEl()) { fsArmed = false; vollbild(true); }
+};
 ['click','touchend'].forEach(ev => document.addEventListener(ev, fsTap, {passive:true, capture:true}));
-$('fsbtn').onclick = () => vollbild(!fsEl());
+$('fsbtn').onclick = () => {
+  fsArmed = false;
+  if (fsEl()) { fsManuell = true; vollbild(false); }
+  else { fsManuell = false; vollbild(true); }
+};
 $('fsauto').onchange = () => saveCfg({vollbild:$('fsauto').checked});
 
 /* ---------- Stammdaten (Historie + Dienstplan) aus dem privaten Daten-Repo ---------- */
