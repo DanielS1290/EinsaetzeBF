@@ -1,5 +1,5 @@
 
-const VERSION = '2026-12-09.1';
+const VERSION = '2026-12-09.2';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -501,14 +501,14 @@ function renderErf(){
   buildDatum();
   renderPick();
   $('liste').innerHTML = e.slice().reverse().slice(0,30).map(x => {
-    const dienst = () => `Dienst FRW ${esc(x.wache)}${SEP}<span style="color:${fzCol(x.fahrzeug)}">${esc(x.fahrzeug)}</span>${SEP}<span style="color:${fuCol(x.funktion)}">${esc(x.funktion)}</span>`;
+    const dienst = () => `FRW ${esc(x.wache)}${SEP}<span style="color:${fzCol(x.fahrzeug)}">${esc(x.fahrzeug)}</span>${SEP}<span style="color:${fuCol(x.funktion)}">${esc(x.funktion)}</span>`;
     const text = x.type === 'dienst' ? dienst()
       : x.type === 'frei' ? abwSpan(x.art) + (x.kommentar ? SEP + esc(x.kommentar) : '')
       : x.type === 'plan' ? 'Dienstplan: ' + (x.leer ? 'Feld geleert' : 'FRW ' + esc(x.wache))
       : x.type === 'korr' ? (x.del ? 'Gelöscht: Eintrag aus der Historie' : 'Geändert: ' + (x.art ? abwSpan(x.art) : dienst()))
       : `<span style="color:${stCol(x.stichwort)}">${esc(x.stichwort)}</span>`;
     const st = x.sent ? '<span class="sent">✓</span>' : '<span class="open">offen</span>';
-    return `<div class="row"><span>${x.datum.slice(8,10)}.${x.datum.slice(5,7)}.${x.zeit ? ' - ' + x.zeit : ''}${SEP}${text}</span><span>${st} <button class="del" data-id="${x.id}">✕</button></span></div>`;
+    return `<div class="row"><span><span class="dt">${x.datum.slice(8,10)}.${x.datum.slice(5,7)}.${x.zeit ? ' - ' + x.zeit : ''}</span>${SEP}${text}</span><span>${st} <button class="del" data-id="${x.id}">✕</button></span></div>`;
   }).join('') || '<div class="row">Noch nichts erfasst.</div>';
   document.querySelectorAll('#liste .del').forEach(b => b.onclick = () => delEvent(b.dataset.id));
 }
