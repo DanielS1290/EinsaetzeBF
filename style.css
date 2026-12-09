@@ -100,7 +100,7 @@
   .sheet-t.hx{display:flex;justify-content:space-between;align-items:center}
   .sheet-in button.xc{width:36px;height:36px;padding:0;text-align:center;background:#33353c;border-radius:12px;color:#fff!important;font-size:16px;font-weight:700;flex:none}
   .sheet-g{color:var(--mut);font-size:13px;margin:14px 4px 6px}
-  .sel:is(#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a){position:relative;justify-content:center;padding-left:8px;padding-right:28px;text-align:center}
+  .sel:is(#dsel,#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a){position:relative;justify-content:center;padding-left:8px;padding-right:28px;text-align:center}
   .sel:is(#ba,#bw,#bf,#bu,#ed-a,#ed-w,#ed-f,#ed-u,#pd-w,#pd-a):after{position:absolute;right:10px;top:50%;margin-top:-6px;width:7px;height:7px}
   .jahr{display:grid;grid-template-columns:52px minmax(0,180px) 52px;justify-content:center;gap:10px;align-items:center}
   .jahr button{margin:0;height:50px}
@@ -149,6 +149,8 @@
   .r1 i{font-style:normal;color:#6b6d75;text-align:center}
   .r1 .act{justify-self:end;display:flex;gap:4px;align-items:center}
   .r1 .act .edit{width:auto;margin:0 0 0 0;padding:6px 8px;font-size:14px;border-radius:10px;background:#34363d}
+  .r1{min-height:20px}
+  .r1 .act .edit,.r1 .act .del{padding:2px 9px;line-height:1.25;font-size:13px}
   .r2{font-size:14px;line-height:1.55;margin-top:4px}
   .r2.none{height:22px;display:flex;align-items:center;margin-top:4px}
   .r2.none u{display:block;width:27px;height:2px;border-radius:2px;background:#555860}

@@ -1,5 +1,5 @@
 
-const VERSION = '2026-12-09.3';
+const VERSION = '2026-12-09.4';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -83,7 +83,9 @@ function alleDienste(){
   }
   return out;
 }
-const dienstFuer = d => { const l = alleDienste().filter(x => x.src === 'l' && x.d === d); return l[l.length-1] || null; };
+let dienstSel = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
+const lokaleFuer = d => alleDienste().filter(x => x.src === 'l' && x.d === d);
+const dienstFuer = d => { const l = lokaleFuer(d); return l.find(x => x.id === dienstSel) || l[l.length-1] || null; };
 
 /* ---------- Diagramme (SVG, ohne Bibliotheken) ---------- */
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
@@ -161,6 +163,10 @@ function tage(){
     const l = out[out.length-1];
     if (l && (x.u || (!l.rows[0].u && l.d === x.d))) l.rows.push(x);
     else out.push({d:x.d, rows:[x]});
+  }
+  for (let i = out.length - 1; i > 0; i--) {   // zweite Schicht desselben Tages (z. B. nachträglich lokal erfasst) zu einem Tag zusammenfassen
+    const j = out.findIndex(o => o.d === out[i].d && !o.rows[0].u && !out[i].rows[0].u);
+    if (j >= 0 && j < i) { out[j].rows.push(...out[i].rows); out.splice(i, 1); }
   }
   out.forEach(t => { t.n = t.rows.length; t.ein = t.rows.reduce((a,x) => a + x.e.length, 0); });
   return out;
@@ -362,7 +368,11 @@ function buildDatum(){
   const list = datumListe();
   if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = list[0] || heute(); datumCustom = false; }
   $('dlab').textContent = datumLab(datumSel);
+  const lk = lokaleFuer(datumSel);
+  if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
   const c = dienstFuer(datumSel);
+  $('dselbox').hidden = lk.length < 2;
+  if (c && lk.length > 1) $('dslab').textContent = `${lk.findIndex(x => x.id === c.id) + 1}. ${c.f} ${c.fu} · FRW ${c.w}`;
   $('cur').textContent = c ? `Einsätze für ${fmtD(c)} ${c.f} ${c.fu} · ${c.e.length} bisher` : `Für ${fmtD({d:datumSel})} kein lokaler Dienst – erst „Dienst beginnen“.`;
 }
 
@@ -394,6 +404,9 @@ $('dbtn').onclick = () => openSheet('Datum',
       try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
     } else { datumSel = v; datumCustom = false; buildDatum(); }
   });
+$('dsel').onclick = () => openSheet('Dienst',
+  [{items: lokaleFuer(datumSel).map((x, i) => ({v:x.id, t:`${i+1}. ${x.f} ${x.fu} · FRW ${x.w} · ${x.e.length} Einsätze`, on:x.id === (dienstFuer(datumSel) || {}).id}))}],
+  v => { dienstSel = v; buildDatum(); });
 $('ddatum').onchange = () => { if ($('ddatum').value) { datumSel = $('ddatum').value; datumCustom = true; buildDatum(); } };
 
 /* ---------- Wache / Fahrzeug / Funktion ---------- */
@@ -905,7 +918,7 @@ $('start').onclick = () => {
   if (abw) {
     if (alleDienste().some(x => x.d === datum) && !confirm('Für dieses Datum gibt es schon einen Dienst. Trotzdem speichern?')) return;
     const art = abw;
-    abw = ''; datumSel = null; datumCustom = false;
+    abw = ''; datumSel = null; datumCustom = false; dienstSel = null;
     const kom = art === 'K' ? $('kom').value.trim() : '';
     $('kom').value = '';
     add({type:'frei', datum, art, ...(kom ? {kommentar:kom} : {})});
@@ -915,7 +928,7 @@ $('start').onclick = () => {
   if (!wache) { say('Wache fehlt.', 'err'); return; }
   if (alleDienste().some(x => x.d === datum && !x.u) && !confirm('Für dieses Datum gibt es schon einen Dienst. Als zweite Hälfte (anderes Fahrzeug) anlegen?')) return;
   saveCfg({w:wache, f:pick.f, fu:pick.u});
-  datumSel = null; datumCustom = false;
+  datumSel = null; datumCustom = false; dienstSel = null;
   add({type:'dienst', datum, wache, fahrzeug:pick.f, funktion:pick.u});
   say('Dienst lokal gespeichert.', 'ok');
 };
