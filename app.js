@@ -1,5 +1,5 @@
 
-const VERSION = '2026-12-09.5';
+const VERSION = '2026-12-10.1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -365,13 +365,21 @@ function naechsterDienst(){
   while (!imZyklus(n, ph)) n++;
   return numDay(n);
 }
+// Dienst läuft von 07:00 bis 07:00 des Folgetags: bis dahin bleibt der aktuelle Dienst im Datumsfeld, danach der nächste
+function aktuellerDienst(){
+  const ph = rhythmPhase(), now = new Date();
+  let n = dayNum(heute()) - (now.getHours() < 7 ? 1 : 0);
+  if (imZyklus(n, ph)) return numDay(n);
+  do n++; while (!imZyklus(n, ph));
+  return numDay(n);
+}
 const datumListe = () => [naechsterDienst(), ...schichten()];
 
 let datumSel = null, datumCustom = false;
 const datumLab = d => wdLabel(d) + (d === heute() ? ' · heute' : '');
 function buildDatum(){
   const list = datumListe();
-  if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = list[0] || heute(); datumCustom = false; }
+  if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = aktuellerDienst() || list[0] || heute(); datumCustom = false; }
   $('dlab').textContent = datumLab(datumSel);
   const lk = lokaleFuer(datumSel);
   if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
@@ -662,7 +670,7 @@ function renderDienste(){
       ? `<span class="${x.sent ? 'sent' : 'open'}">${x.sent ? '✓' : '●'}</span>${stift ? '' : `<button class="del" data-id="${x.id}">✕</button>`}`
       : '';
     const act = `<span class="act">${loesch}${stift}</span>`;
-    if (x.art) return `<div class="ent${i ? ' sep' : ''}"><div class="r1"><span></span><i></i><span></span>${act}</div>${x.kom ? `<div class="r2 mut">${esc(x.kom)}</div>` : ''}</div>`;
+    if (x.art) return `<div class="ent${i ? ' sep' : ''}"><div class="r1"><span></span><i></i><span></span>${act}</div>${x.kom ? `<div class="r2 mut">${esc(x.kom)}</div>` : '<div class="r2 none"></div>'}</div>`;
     const ein = x.e.length
       ? `<div class="r2">${x.e.map(s => `<span style="color:${stCol(s)}">${esc(s)}</span>`).join('')}</div>`
       : '<div class="r2 none"><u></u></div>';
