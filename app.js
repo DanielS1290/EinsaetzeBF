@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.10-2';
+const VERSION = '26.12.10-5';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -85,7 +85,7 @@ function alleDienste(){
 }
 let dienstSel = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
 const SEPT = '\u00a0 · \u00a0';
-const schichtName = i => i === 0 ? 'Früh' : i === 1 ? 'Spät' : (i + 1) + '.';
+const schichtName = i => i === 0 ? 'Tag' : i === 1 ? 'Nacht' : (i + 1) + '.';
 const dienstLabel = (x, i, html) => html
   ? `${schichtName(i)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
   : [schichtName(i), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
@@ -664,7 +664,9 @@ function renderDienste(){
   const have = new Set(real.map(g => g.d));
   const plan = [...new Set([...planTage(), lim])].filter(d => !have.has(d)).map(d => ({d, plan:true}));
   const all = [...real, ...plan].sort((a,b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0), groups = all.slice(0, showN);
-  const entry = (x, i) => {
+  const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+  const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
+  const entry = (x, i, ic) => {
     const stift = x.d >= EDIT_AB ? `<button type="button" class="edit" data-key="${esc(x.src === 'l' ? x.id : x.ref)}" aria-label="Bearbeiten">✎</button>` : '';
     const loesch = x.src === 'l'
       ? `<span class="${x.sent ? 'sent' : 'open'}">${x.sent ? '✓' : '●'}</span>${stift ? '' : `<button class="del" data-id="${x.id}">✕</button>`}`
@@ -674,16 +676,19 @@ function renderDienste(){
     const ein = x.e.length
       ? `<div class="r2">${x.e.map(s => `<span style="color:${stCol(s)}">${esc(s)}</span>`).join('')}</div>`
       : '<div class="r2 none"><u></u></div>';
-    return `<div class="ent${i ? ' sep' : ''}"><div class="r1"><span style="color:${fzCol(x.f)}">${esc(x.f)}</span><i></i><span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>${act}</div>${ein}</div>`;
+    return `<div class="ent${i ? ' sep' : ''}">${ic || ''}<div class="r1"><span style="color:${fzCol(x.f)}">${esc(x.f)}</span><i></i><span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>${act}</div>${ein}</div>`;
   };
   const ort = y => y.art ? abwSpan(y.art) : 'FRW ' + esc(y.w);
   $('dlist').innerHTML = groups.map(item => {
     if (item.plan) return `<div class="dz plan"><div class="dd"><span class="wd">${wd2(item.d)}</span>${fmtKurz(item.d)}</div></div>`;
     const g = item.rows, x = g[0], dd = `<span class="wd">${wd2(x.d)}</span>${fmtKurz(x.d)}`;
     const same = g.every(y => !y.art && y.w === x.w);
+    const dienste = g.filter(y => !y.art), split = dienste.length === 2;   // geteilter Dienst: Nacht oben (aktuellster), Tag unten
+    const rows = split ? g.slice().reverse() : g;
+    const ico = y => split && !y.art ? (dienste.indexOf(y) === 0 ? SUN : MOON) : '';
     const body = same
-      ? `<div class="dw" style="grid-row:1 / span ${g.length}">${ort(x)}</div>` + g.map((y,i) => entry(y,i)).join('')
-      : g.map((y,i) => `<div class="dw">${ort(y)}</div>` + entry(y,i)).join('');
+      ? `<div class="dw" style="grid-row:1 / span ${g.length}">${ort(x)}</div>` + rows.map((y,i) => entry(y,i,ico(y))).join('')
+      : rows.map((y,i) => `<div class="dw">${ort(y)}</div>` + entry(y,i,ico(y))).join('');
     return `<div class="dz"><div class="dd">${dd}</div><div class="dc">${body}</div></div>`;
   }).join('');
   $('mehr').style.display = all.length > showN ? 'block' : 'none';
@@ -710,6 +715,7 @@ function planDaten(){   // Excel als Grundlage; was in der App erfasst oder geä
   alleDienste().filter(x => x.src === 'l' || geaendert.has(x.ref)).forEach(x => set(x.d, String(x.w)));
   freiTage().forEach(f => set(f.d, f.art));
   for (const d in app) m[d] = app[d].join('/');
+  events().filter(k => k.type === 'plan').forEach(k => { if (k.leer) delete m[k.datum]; else m[k.datum] = String(k.wache); });   // eigene Plan-Eingabe gilt auch an erfassten Tagen
   return m;
 }
 let planJahr = heute().slice(0,4);
@@ -734,7 +740,7 @@ function renderPlan(){
     }
   }
   $('pgrid').innerHTML = `<div class="pg">${h}</div>`;
-  $('pgrid').querySelectorAll('i[data-d]').forEach(i => halten(i, () => planDialog(i.dataset.d)));
+  $('pgrid').querySelectorAll('i[data-d]').forEach(i => { halten(i, () => planDialog(i.dataset.d)); i.onclick = () => { if (Date.now() - gehalten > 900) tagInfo(i.dataset.d); }; });
   const zeile = (name, col, anz, km) => `<div class="km"><span><i style="background:${col}"></i>${name}</span><b>${anz}×</b><em>${km.toLocaleString('de-DE')} km</em></div>`;
   const fahrten = [
     ...Object.keys(cnt).filter(c => /^\d+$/.test(c)).sort((a,b) => a-b).map(w => ['Wache ' + w, '#dc2626', cnt[w], cnt[w] * (KM_WACHE[w]||0)]),
@@ -762,6 +768,22 @@ function halten(el, cb){
   el.onpointerup = el.onpointercancel = el.onpointerleave = stop;
   el.oncontextmenu = e => e.preventDefault();
 }
+function tagInfo(d){
+  const ds = alleDienste().filter(x => x.d === d), fr = freiTage().filter(x => x.d === d);
+  const zwei = ds.length === 2;
+  const dienst = (x, i) => `<div style="margin:12px 4px 0"><div style="font-weight:700">${zwei ? (i === 0 ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
+    + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`;
+  const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
+  const plan = planDaten()[d];
+  const leer = !ds.length && !fr.length;
+  $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>`
+    + ds.slice().reverse().map(x => dienst(x, ds.indexOf(x))).join('') + fr.map(frei).join('')
+    + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
+    + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
+  $('dsheet').hidden = false;
+  $('dsheet').querySelector('.sheet-in').scrollTop = 0;
+  $('ti-ok').onclick = () => { $('dsheet').hidden = true; };
+}
 function planDialog(d){
   const evs = events(), akt = planDaten()[d] || '';
   const erfasst = alleDienste().some(x => x.d === d && (x.src === 'l' || evs.some(k => k.type === 'korr' && k.ref === x.ref))) || evs.some(k => k.type === 'korr' && k.art && k.datum === d);
@@ -769,20 +791,17 @@ function planDialog(d){
   const st = {w: /^\d+$/.test(akt) ? akt : '', art: ABW.includes(akt) ? akt : '', kom: (frei && frei.kommentar) || ''};
   const knopf = (id, t, extra) => `<button type="button" id="pd-${id}" style="margin-top:8px;text-align:center${extra || ''}">${t}</button>`;
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>
-    <div class="mut" style="margin:0 4px">Aktuell: ${akt ? esc(/^\d/.test(akt) ? 'FRW ' + akt : akt) : 'kein Eintrag'}</div>` + (erfasst
-    ? `<div style="margin:14px 4px">Für diesen Tag ist schon ein Dienst erfasst oder geändert. Bitte unter „Dienste“ bearbeiten.</div>${knopf('no', 'Schließen')}`
-    : `<div class="g21" style="grid-template-columns:1fr 1fr">
+    <div class="mut" style="margin:0 4px">Aktuell: ${akt ? esc(/^\d/.test(akt) ? 'FRW ' + akt : akt) : 'kein Eintrag'}</div>` + (erfasst ? `<div class="mut" style="margin:10px 4px 0">Für diesen Tag ist schon ein Dienst erfasst. Hier änderst du die Anzeige im Dienstplan, den Dienst selbst unter „Dienste“.</div>` : '') + `<div class="g21" style="grid-template-columns:1fr 1fr">
       <div><label>Wache</label><button type="button" class="sel" id="pd-w"><span></span></button></div>
       <div><label>Dienstfrei</label><button type="button" class="sel" id="pd-a"><span></span></button></div>
     </div>
     <div id="pd-kombox"><label>Kommentar</label><input id="pd-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <button type="button" id="pd-ok" class="on" style="margin-top:18px;text-align:center">Speichern</button>
-    ${knopf('no', 'Abbrechen')}${knopf('leer', 'Feld leeren', ';margin-top:22px;color:#ff7b7b')}${knopf('reset', 'Eigene Eingabe zurücksetzen')}`);
+    ${knopf('no', 'Abbrechen')}${knopf('leer', 'Feld leeren', ';margin-top:22px;color:#ff7b7b')}${knopf('reset', 'Eigene Eingabe zurücksetzen')}`;
   const zu = () => { $('dsheet').hidden = true; };
   $('dsheet').hidden = false;
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
   $('pd-no').onclick = zu;
-  if (erfasst) return;
   const draw = () => {
     const w = $('pd-w').firstElementChild, a = $('pd-a').firstElementChild;
     w.textContent = st.w || '–';

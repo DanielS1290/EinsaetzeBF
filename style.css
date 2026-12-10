@@ -148,7 +148,9 @@
   .ent.sep{border-top:1px solid var(--line);padding-top:10px}
   .dz.plan{padding:7px 0}
   .dw{text-align:center;font-weight:700;font-size:14.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .ent{grid-column:2;min-width:0}
+  .ent{grid-column:2;min-width:0;position:relative}
+  .ent .ic{position:absolute;left:-31px;top:50%;transform:translateY(-50%);color:#fff}
+  .ent.sep .ic{top:calc(50% + 5px)}
   .r1{display:grid;grid-template-columns:max-content 10px max-content 1fr;align-items:center;font-weight:700;font-size:14.5px;white-space:nowrap}
   .r1 i{font-style:normal;color:#6b6d75;text-align:center}
   .r1 .act{justify-self:end;display:flex;gap:4px;align-items:center}
