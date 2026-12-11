@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.10-5';
+const VERSION = '26.12.11-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -90,7 +90,11 @@ const dienstLabel = (x, i, html) => html
   ? `${schichtName(i)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
   : [schichtName(i), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
 const lokaleFuer = d => alleDienste().filter(x => x.src === 'l' && x.d === d);
-const dienstFuer = d => { const l = lokaleFuer(d); return l.find(x => x.id === dienstSel) || l[l.length-1] || null; };
+const dienstFuer = d => {
+  const l = lokaleFuer(d), h = new Date().getHours();
+  const tag = l.length > 1 && d === aktuellerDienst() && h >= 7 && h < 19;   // 07–19 Uhr: Tag, danach Nacht
+  return l.find(x => x.id === dienstSel) || (tag ? l[0] : l[l.length-1]) || null;
+};
 
 /* ---------- Diagramme (SVG, ohne Bibliotheken) ---------- */
 const lum = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
@@ -667,16 +671,16 @@ function renderDienste(){
   const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
   const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
   const entry = (x, i, ic) => {
-    const stift = x.d >= EDIT_AB ? `<button type="button" class="edit" data-key="${esc(x.src === 'l' ? x.id : x.ref)}" aria-label="Bearbeiten">✎</button>` : '';
+    const edit = x.d >= EDIT_AB, key = edit ? ` data-key="${esc(x.src === 'l' ? x.id : x.ref)}"` : '';
     const loesch = x.src === 'l'
-      ? `<span class="${x.sent ? 'sent' : 'open'}">${x.sent ? '✓' : '●'}</span>${stift ? '' : `<button class="del" data-id="${x.id}">✕</button>`}`
+      ? `<span class="${x.sent ? 'sent' : 'open'}">${x.sent ? '✓' : '●'}</span>${edit ? '' : `<button class="del" data-id="${x.id}">✕</button>`}`
       : '';
-    const act = `<span class="act">${loesch}${stift}</span>`;
-    if (x.art) return `<div class="ent${i ? ' sep' : ''}"><div class="r1"><span></span><i></i><span></span>${act}</div>${x.kom ? `<div class="r2 mut">${esc(x.kom)}</div>` : '<div class="r2 none"></div>'}</div>`;
+    const act = `<span class="act">${loesch}</span>`;
+    if (x.art) return `<div class="ent${i ? ' sep' : ''}"${key}><div class="r1"><span></span><i></i><span></span>${act}</div>${x.kom ? `<div class="r2 mut">${esc(x.kom)}</div>` : '<div class="r2 none"></div>'}</div>`;
     const ein = x.e.length
       ? `<div class="r2">${x.e.map(s => `<span style="color:${stCol(s)}">${esc(s)}</span>`).join('')}</div>`
       : '<div class="r2 none"><u></u></div>';
-    return `<div class="ent${i ? ' sep' : ''}">${ic || ''}<div class="r1"><span style="color:${fzCol(x.f)}">${esc(x.f)}</span><i></i><span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>${act}</div>${ein}</div>`;
+    return `<div class="ent${i ? ' sep' : ''}"${key}>${ic || ''}<div class="r1"><span style="color:${fzCol(x.f)}">${esc(x.f)}</span><i></i><span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>${act}</div>${ein}</div>`;
   };
   const ort = y => y.art ? abwSpan(y.art) : 'FRW ' + esc(y.w);
   $('dlist').innerHTML = groups.map(item => {
@@ -693,7 +697,7 @@ function renderDienste(){
   }).join('');
   $('mehr').style.display = all.length > showN ? 'block' : 'none';
   document.querySelectorAll('#dlist .del').forEach(b => b.onclick = () => delEvent(b.dataset.id));
-  document.querySelectorAll('#dlist .edit').forEach(b => b.onclick = () => editDienst(b.dataset.key));
+  document.querySelectorAll('#dlist .ent[data-key]').forEach(el => halten(el, () => editDienst(el.dataset.key)));   // Bearbeiten durch langes Drücken
 }
 
 $('mehr').onclick = () => { showN += 50; renderDienste(); };
@@ -776,6 +780,7 @@ function tagInfo(d){
   const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
   const leer = !ds.length && !fr.length;
+  if (leer && !plan) return;   // Tag ohne Eintrag: nichts tun
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>`
     + ds.slice().reverse().map(x => dienst(x, ds.indexOf(x))).join('') + fr.map(frei).join('')
     + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
@@ -1106,7 +1111,7 @@ function start(){
   $('ver').textContent = 'Version ' + VERSION + ' · ' + HIST.length + ' Dienste in der Historie';
   renderAll();
   ladeStichworte();
-  tab(localStorage.getItem('tab') || 't-erf');
+  tab('t-erf');
   if (c.auto !== false) doUpload(true);
   ladeStamm();
 }
