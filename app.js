@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.11-1';
+const VERSION = '26.12.12-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -70,12 +70,12 @@ function alleDienste(){
   HIST.forEach(h => {
     const ref = h.d + '|' + h.f + '|' + h.fu, k = korr[ref];
     if (!k) out.push({...h, src:'x', ref});
-    else if (!k.art && !k.del) out.push({...h, d:k.datum, w:k.wache, f:k.fahrzeug, fu:k.funktion, e:k.einsaetze, src:'x', ref});
+    else if (!k.art && !k.del) out.push({...h, d:k.datum, w:k.wache, f:k.fahrzeug, fu:k.funktion, e:k.einsaetze, schicht:k.schicht || '', src:'x', ref});
   });
   let cur = null;
   for (const ev of evs) {
     if (ev.type === 'dienst') {
-      cur = {d:ev.datum, w:ev.wache, f:ev.fahrzeug, fu:ev.funktion, e:[], src:'l', id:ev.id, sent:ev.sent};
+      cur = {d:ev.datum, w:ev.wache, f:ev.fahrzeug, fu:ev.funktion, e:[], schicht:ev.schicht || '', src:'l', id:ev.id, sent:ev.sent};
       out.push(cur);
     } else if (ev.type === 'einsatz' && cur) {
       cur.e.push(ev.stichwort.trim());
@@ -85,15 +85,21 @@ function alleDienste(){
 }
 let dienstSel = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
 const SEPT = '\u00a0 · \u00a0';
-const schichtName = i => i === 0 ? 'Tag' : i === 1 ? 'Nacht' : (i + 1) + '.';
-const dienstLabel = (x, i, html) => html
-  ? `${schichtName(i)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
-  : [schichtName(i), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
+const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
+const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
+// Schicht eines Dienstes: eigene Festlegung, sonst bei genau zwei Diensten am Tag erster = Tag, zweiter = Nacht
+const schichtVon = (x, list) => { const d = list.filter(y => !y.art); return x.schicht || (d.length === 2 ? (d.indexOf(x) === 0 ? 'tag' : 'nacht') : ''); };
+// Anzeigereihenfolge: Nacht oben, Tag unten (aktuellster oben)
+const schichtOrdnung = list => list.slice().reverse().sort((a, b) => (!a.art && schichtVon(a, list) === 'nacht' ? 0 : 1) - (!b.art && schichtVon(b, list) === 'nacht' ? 0 : 1));
+const schichtName = (x, list) => { const t = schichtVon(x, list); return t === 'tag' ? 'Tag' : t === 'nacht' ? 'Nacht' : (list.indexOf(x) + 1) + '.'; };
+const dienstLabel = (x, list, html) => html
+  ? `${schichtName(x, list)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
+  : [schichtName(x, list), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
 const lokaleFuer = d => alleDienste().filter(x => x.src === 'l' && x.d === d);
 const dienstFuer = d => {
   const l = lokaleFuer(d), h = new Date().getHours();
   const tag = l.length > 1 && d === aktuellerDienst() && h >= 7 && h < 19;   // 07–19 Uhr: Tag, danach Nacht
-  return l.find(x => x.id === dienstSel) || (tag ? l[0] : l[l.length-1]) || null;
+  return l.find(x => x.id === dienstSel) || (tag ? (l.find(x => x.schicht === 'tag') || l[0]) : (l.find(x => x.schicht === 'nacht') || l[l.length-1])) || null;
 };
 
 /* ---------- Diagramme (SVG, ohne Bibliotheken) ---------- */
@@ -389,7 +395,7 @@ function buildDatum(){
   if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
   const c = dienstFuer(datumSel);
   $('dselbox').hidden = lk.length < 2;
-  if (c && lk.length > 1) $('dslab').innerHTML = dienstLabel(c, lk.findIndex(x => x.id === c.id), true);
+  if (c && lk.length > 1) $('dslab').innerHTML = dienstLabel(lk.find(x => x.id === c.id), lk, true);
   $('cur').textContent = c ? `Einsätze für ${fmtD(c)} ${c.f} ${c.fu} · ${c.e.length} bisher` : `Für ${fmtD({d:datumSel})} kein lokaler Dienst – erst „Dienst beginnen“.`;
 }
 
@@ -422,7 +428,7 @@ $('dbtn').onclick = () => openSheet('Datum',
     } else { datumSel = v; datumCustom = false; buildDatum(); }
   });
 $('dsel').onclick = () => openSheet('Dienst',
-  [{items: lokaleFuer(datumSel).map((x, i) => ({v:x.id, t:dienstLabel(x, i, false) + SEPT + x.e.length + ' Einsätze', on:x.id === (dienstFuer(datumSel) || {}).id}))}],
+  [{items: ((lk) => lk.map(x => ({v:x.id, t:dienstLabel(x, lk, false) + SEPT + x.e.length + ' Einsätze', on:x.id === (dienstFuer(datumSel) || {}).id})))(lokaleFuer(datumSel))}],
   v => { dienstSel = v; buildDatum(); });
 $('ddatum').onchange = () => { if ($('ddatum').value) { datumSel = $('ddatum').value; datumCustom = true; buildDatum(); } };
 
@@ -571,10 +577,10 @@ function freiTage(){
 function editDienst(key){
   const x = [...alleDienste(), ...freiTage()].find(y => (y.src === 'l' ? y.id : y.ref) === key);
   if (!x) return;
-  const st = {d:x.d, art:x.art || '', kom:x.kom || '', w:String(x.w || 10), f:x.f || 'HLF', u:x.fu || 'MA', e:[...x.e]};
+  const st = {s:x.schicht || '', d:x.d, art:x.art || '', kom:x.kom || '', w:String(x.w || 10), f:x.f || 'HLF', u:x.fu || 'MA', e:[...x.e]};
   const feld = (id, label) => `<div><label>${label}</label><button type="button" class="sel" id="ed-${id}"><span></span></button></div>`;
   $('dopts').innerHTML = `<div class="sheet-t">Tag bearbeiten</div>
-    <div class="g21">${feld('d', 'Datum')}${feld('a', 'Dienstfrei')}</div>
+    <div class="g21" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><button type="button" class="sel" id="ed-s" style="justify-content:center"><span></span></button></div>${feld('a', 'Dienstfrei')}</div>
     <input id="ed-date" type="date" class="ghost" tabindex="-1" min="${EDIT_AB}" value="${st.d}">
     <div id="ed-kombox"><label>Kommentar</label><input id="ed-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <div id="ed-box">
@@ -590,6 +596,8 @@ function editDienst(key){
   const draw = () => {
     set('d', wdLabel(st.d));
     set('a', st.art || '–', abwCol(st.art));
+    $('ed-s').firstElementChild.innerHTML = st.s === 'tag' ? SUN.replace('width="11" height="11"', 'width="18" height="18"') : st.s === 'nacht' ? MOON.replace('width="11" height="11"', 'width="18" height="18"') : '–';
+    $('ed-sbox').style.visibility = st.art ? 'hidden' : 'visible';
     set('w', st.w); set('f', st.f, fzCol(st.f)); set('u', st.u, fuCol(st.u));
     $('ed-box').style.display = st.art ? 'none' : 'block';
     $('ed-kombox').style.display = st.art === 'K' ? 'block' : 'none';
@@ -598,6 +606,7 @@ function editDienst(key){
   };
   $('ed-d').onclick = () => { const i = $('ed-date'); i.value = st.d; try { i.showPicker(); } catch(e) { i.focus(); i.click(); } };
   $('ed-date').onchange = () => { if ($('ed-date').value) { st.d = $('ed-date').value; draw(); } };
+  $('ed-s').onclick = () => openSheet('Schicht', [{cols:3, items:[{v:'tag', t:'Tag', on:st.s === 'tag'}, {v:'nacht', t:'Nacht', on:st.s === 'nacht'}, {v:'-', t:'Leer', on:!st.s}]}], v => { st.s = v === '-' ? '' : v; draw(); });
   $('ed-a').onclick = () => pickAbw(st.art, v => { st.art = v; draw(); });
   $('ed-w').onclick = () => { const r = wachenRaster(st.w); openSheet('Wache', [{cols:r.cols, items:r.items}], v => { st.w = v; draw(); }); };
   $('ed-f').onclick = () => openSheet('Fahrzeug', [{cols:3, items: FAHRZEUGE.map(f => ({v:f, t:f, c:fzCol(f), on:f === st.f}))}], v => { st.f = v; if (!fuFor(v).includes(st.u)) st.u = fuFor(v)[0]; draw(); });
@@ -622,7 +631,7 @@ function editDienst(key){
   };
   $('ed-ok').onclick = () => {
     if (st.d < EDIT_AB) { say('Datum ab 29.11.26 wählen.', 'err'); return; }
-    const data = st.art ? {datum:st.d, art:st.art, ...(st.art === 'K' && st.kom.trim() ? {kommentar:st.kom.trim()} : {})} : {datum:st.d, wache:Number(st.w), fahrzeug:st.f, funktion:st.u};
+    const data = st.art ? {datum:st.d, art:st.art, ...(st.art === 'K' && st.kom.trim() ? {kommentar:st.kom.trim()} : {})} : {datum:st.d, wache:Number(st.w), fahrzeug:st.f, funktion:st.u, ...(st.s ? {schicht:st.s} : {})};
     saveEdit(x, data, st.art ? [] : st.e);
     $('dsheet').hidden = true;
     renderAll();
@@ -668,8 +677,6 @@ function renderDienste(){
   const have = new Set(real.map(g => g.d));
   const plan = [...new Set([...planTage(), lim])].filter(d => !have.has(d)).map(d => ({d, plan:true}));
   const all = [...real, ...plan].sort((a,b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0), groups = all.slice(0, showN);
-  const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
-  const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
   const entry = (x, i, ic) => {
     const edit = x.d >= EDIT_AB, key = edit ? ` data-key="${esc(x.src === 'l' ? x.id : x.ref)}"` : '';
     const loesch = x.src === 'l'
@@ -688,8 +695,8 @@ function renderDienste(){
     const g = item.rows, x = g[0], dd = `<span class="wd">${wd2(x.d)}</span>${fmtKurz(x.d)}`;
     const same = g.every(y => !y.art && y.w === x.w);
     const dienste = g.filter(y => !y.art), split = dienste.length === 2;   // geteilter Dienst: Nacht oben (aktuellster), Tag unten
-    const rows = split ? g.slice().reverse() : g;
-    const ico = y => split && !y.art ? (dienste.indexOf(y) === 0 ? SUN : MOON) : '';
+    const rows = split ? schichtOrdnung(g) : g;
+    const ico = y => { if (y.art) return ''; const t = schichtVon(y, g); return t === 'tag' ? SUN : t === 'nacht' ? MOON : ''; };
     const body = same
       ? `<div class="dw" style="grid-row:1 / span ${g.length}">${ort(x)}</div>` + rows.map((y,i) => entry(y,i,ico(y))).join('')
       : rows.map((y,i) => `<div class="dw">${ort(y)}</div>` + entry(y,i,ico(y))).join('');
@@ -774,15 +781,14 @@ function halten(el, cb){
 }
 function tagInfo(d){
   const ds = alleDienste().filter(x => x.d === d), fr = freiTage().filter(x => x.d === d);
-  const zwei = ds.length === 2;
-  const dienst = (x, i) => `<div style="margin:12px 4px 0"><div style="font-weight:700">${zwei ? (i === 0 ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
-    + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`;
+  const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
+    + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`; };
   const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
   const leer = !ds.length && !fr.length;
   if (leer && !plan) return;   // Tag ohne Eintrag: nichts tun
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>`
-    + ds.slice().reverse().map(x => dienst(x, ds.indexOf(x))).join('') + fr.map(frei).join('')
+    + schichtOrdnung(ds).map(dienst).join('') + fr.map(frei).join('')
     + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
     + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
   $('dsheet').hidden = false;
