@@ -163,6 +163,7 @@
   .wheel .wdots i.on{opacity:1}
   .wheel .wdots i.sm{transform:scale(.6)}
   #dsel,#dsel *{font-weight:800}
+  .wheel .wi{white-space:nowrap}
   .ent .ic.solo{top:2px;transform:none}
   .ent.sep .ic.solo{top:12px}
   .sheet-in .wheel{background:#33353c}

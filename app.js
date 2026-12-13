@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.13-3';
+const VERSION = '26.12.13-4';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -83,7 +83,7 @@ function alleDienste(){
   }
   return out;
 }
-let dienstSel = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
+let dienstSel = null, wDienst = null;   // gewählter lokaler Dienst (id), wenn am Tag mehrere existieren
 const SEPT = '\u00a0 · \u00a0';
 const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
 const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
@@ -96,7 +96,7 @@ function makeWheel(host, onChange){
   host.innerHTML = '<div class="ws"></div><div class="wdots"></div>';
   const sc = host.firstElementChild, dd = host.lastElementChild;
   let list = [], cur = 0, want = 0, t = 0, key = '', live = 0, quiet = false, qt = 0;
-  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch(e){} };
+  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(25); } catch(e){} };
   const dots = () => {
     const n = list.length, MAX = 7;
     let a = 0, b = n;
@@ -118,7 +118,7 @@ function makeWheel(host, onChange){
   if (window.ResizeObserver) new ResizeObserver(apply).observe(host);
   return {
     setItems(items){
-      const k = items.map(i => i.v).join('|');
+      const k = items.map(i => i.v + '§' + i.h).join('|');
       if (k === key) return;
       key = k; list = items; cur = want = 0;
       sc.innerHTML = items.map(i => `<div class="wi"${i.c ? ` style="color:${i.c}"` : ''}>${i.h}</div>`).join('');
@@ -440,7 +440,8 @@ function buildDatum(){
   if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
   const c = dienstFuer(datumSel);
   $('dselbox').hidden = lk.length < 2;
-  if (c && lk.length > 1) $('dslab').innerHTML = dienstLabel(lk.find(x => x.id === c.id), lk, true);
+  if (!wDienst) wDienst = makeWheel($('dsel'), v => { dienstSel = v; buildDatum(); });
+  if (c && lk.length > 1) { wDienst.setItems(lk.map(x => ({v:x.id, h:dienstLabel(x, lk, true)}))); wDienst.set(c.id); }
   $('cur').textContent = c ? `Einsätze für ${fmtD(c)} ${c.f} ${c.fu} · ${c.e.length} bisher` : `Für ${fmtD({d:datumSel})} kein lokaler Dienst – erst „Dienst beginnen“.`;
 }
 
@@ -473,9 +474,6 @@ $('dbtn').onclick = () => openSheet('Datum',
       try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
     } else { datumSel = v; datumCustom = false; buildDatum(); }
   });
-$('dsel').onclick = () => openSheet('Dienst',
-  [{items: ((lk) => lk.map(x => ({v:x.id, t:dienstLabel(x, lk, false) + SEPT + x.e.length + ' Einsätze', on:x.id === (dienstFuer(datumSel) || {}).id})))(lokaleFuer(datumSel))}],
-  v => { dienstSel = v; buildDatum(); });
 $('ddatum').onchange = () => { if ($('ddatum').value) { datumSel = $('ddatum').value; datumCustom = true; buildDatum(); } };
 
 /* ---------- Wache / Fahrzeug / Funktion ---------- */
