@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.12-3';
+const VERSION = '26.12.13-2';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -88,34 +88,53 @@ const SEPT = '\u00a0 · \u00a0';
 const SUN = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Tag"><circle cx="6" cy="6" r="2.6" fill="currentColor"/><path d="M6 .8v1.4M6 9.8v1.4M.8 6h1.4M9.8 6h1.4M2.3 2.3l1 1M8.7 8.7l1 1M9.7 2.3l-1 1M3.3 8.7l-1 1" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/></svg>';
 const MOON = '<svg class="ic" viewBox="0 0 12 12" width="11" height="11" aria-label="Nacht"><path d="M9.5 7.6A4.2 4.2 0 0 1 4.4 2.5 4.2 4.2 0 1 0 9.5 7.6Z" fill="currentColor"/></svg>';
 const H24 = '<span class="ic t24" aria-label="24 Stunden">24</span>';
-const schichtIcon = t => t === 'tag' ? SUN : t === 'nacht' ? MOON : t === '24' ? H24 : '';
+const schichtIcon = t => t === 'tag' ? SUN : t === 'nacht' ? MOON : '';
 const autoSchicht = () => { const h = new Date().getHours(); return h >= 7 && h < 19 ? 'tag' : 'nacht'; };
-// Senkrechter Schieber (hoch/runter wischen) für Tag/Nacht/24; Antippen schaltet weiter
+// Senkrechter Schieber (hoch/runter wischen); Antippen schaltet weiter. Punkte rechts in der Farbe des Textes
 function makeWheel(host, onChange){
-  const items = [['', '–'], ['tag', SUN], ['nacht', MOON], ['24', H24]];
   host.className = 'wheel';
-  host.innerHTML = `<div class="ws">${items.map(i => `<div class="wi">${i[1]}</div>`).join('')}</div><div class="wdots">${items.map(() => '<i></i>').join('')}</div>`;
-  const sc = host.firstElementChild, dots = [...host.lastElementChild.children];
-  let cur = 0, want = 0, t = 0;
-  const mark = i => { cur = i; dots.forEach((d, k) => d.classList.toggle('on', k === i)); };
+  host.innerHTML = '<div class="ws"></div><div class="wdots"></div>';
+  const sc = host.firstElementChild, dd = host.lastElementChild;
+  let list = [], cur = 0, want = 0, t = 0, key = '';
+  const dots = () => {
+    const n = list.length, MAX = 7;
+    let a = 0, b = n;
+    if (n > MAX) { a = Math.min(Math.max(cur - 3, 0), n - MAX); b = a + MAX; }
+    dd.style.color = (list[cur] && list[cur].c) || '#fff';
+    dd.innerHTML = Array.from({length: b - a}, (_, k) => { const i = a + k, edge = n > MAX && ((k === 0 && a > 0) || (k === MAX - 1 && b < n)); return `<i class="${i === cur ? 'on' : ''}${edge ? ' sm' : ''}"></i>`; }).join('');
+    dd.hidden = n < 2;
+  };
   const apply = () => { if (sc.clientHeight) sc.scrollTop = want * sc.clientHeight; };
   sc.addEventListener('scroll', () => {
     clearTimeout(t);
     t = setTimeout(() => {
-      const i = Math.max(0, Math.min(items.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1))));
-      if (i !== cur) { want = i; mark(i); onChange(items[i][0]); }
+      const i = Math.max(0, Math.min(list.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1))));
+      if (i !== cur) { cur = want = i; dots(); onChange(list[i].v); }
     }, 90);
   }, {passive:true});
-  sc.addEventListener('click', () => { const i = (cur + 1) % items.length; sc.scrollTo({top:i * sc.clientHeight, behavior:'smooth'}); });
+  sc.addEventListener('click', () => { if (list.length < 2) return; sc.scrollTo({top:((cur + 1) % list.length) * sc.clientHeight, behavior:'smooth'}); });
   if (window.ResizeObserver) new ResizeObserver(apply).observe(host);
-  mark(0);
-  return { set(v){ const i = Math.max(0, items.findIndex(x => x[0] === v)); want = i; mark(i); apply(); } };
+  return {
+    setItems(items){
+      const k = items.map(i => i.v).join('|');
+      if (k === key) return;
+      key = k; list = items; cur = want = 0;
+      sc.innerHTML = items.map(i => `<div class="wi"${i.c ? ` style="color:${i.c}"` : ''}>${i.h}</div>`).join('');
+      dots(); apply();
+    },
+    set(v){ const i = Math.max(0, list.findIndex(x => x.v === v)); cur = want = i; dots(); apply(); }
+  };
 }
+const wacheItems = () => wachenListe().map(w => ({v:String(w), h:String(w)}));
+const fzItems = () => FAHRZEUGE.map(f => ({v:f, h:f, c:fzCol(f)}));
+const fuItems = f => fuFor(f).map(u => ({v:u, h:u, c:fuCol(u)}));
+const abwItems = () => [{v:'', h:'–'}, ...ABW.map(a => ({v:a, h:a, c:abwCol(a)}))];
+const schichtItems = () => [{v:'24', h:H24}, {v:'tag', h:SUN}, {v:'nacht', h:MOON}];   // oben 24 (ganzer Tag, ohne Wirkung auf die Dienste-Liste), Mitte Sonne, unten Mond
 // Schicht eines Dienstes: eigene Festlegung, sonst bei genau zwei Diensten am Tag erster = Tag, zweiter = Nacht
-const schichtVon = (x, list) => { const d = list.filter(y => !y.art); return x.schicht || (d.length === 2 ? (d.indexOf(x) === 0 ? 'tag' : 'nacht') : ''); };
+const schichtVon = (x, list) => { const d = list.filter(y => !y.art); return (x.schicht === 'tag' || x.schicht === 'nacht' ? x.schicht : '') || (d.length === 2 ? (d.indexOf(x) === 0 ? 'tag' : 'nacht') : ''); };
 // Anzeigereihenfolge: Nacht oben, Tag unten (aktuellster oben)
 const schichtOrdnung = list => list.slice().reverse().sort((a, b) => (!a.art && schichtVon(a, list) === 'nacht' ? 0 : 1) - (!b.art && schichtVon(b, list) === 'nacht' ? 0 : 1));
-const schichtName = (x, list) => { const t = schichtVon(x, list); return t === 'tag' ? 'Tag' : t === 'nacht' ? 'Nacht' : t === '24' ? '24' : (list.indexOf(x) + 1) + '.'; };
+const schichtName = (x, list) => { const t = schichtVon(x, list); return t === 'tag' ? 'Tag' : t === 'nacht' ? 'Nacht' : (list.indexOf(x) + 1) + '.'; };
 const dienstLabel = (x, list, html) => html
   ? `${schichtName(x, list)}${SEP}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span>`
   : [schichtName(x, list), 'FRW ' + x.w, x.f, x.fu].join(SEPT);
@@ -466,23 +485,26 @@ const ABW = ['AGZ','U','AGU','AGF','RB','BSF','RDF','K'];
 const AC = {AGZ:'#a3e635', K:'#facc15', U:'#22c55e', AGU:'#2dd4bf', RB:'#3b82f6', BSF:'#a855f7', RDF:'#a855f7', AGF:'#bbf7d0'};
 const abwCol = a => AC[a] || '#fff';
 const abwSpan = a => `<span style="color:${abwCol(a)}">${esc(a)}</span>`;
-function pickAbw(sel, cb){
-  openSheet('Dienstfrei', [{cols:1, items:[{v:'', t:'– (normaler Dienst)', on:!sel}]}, {cols:4, items: ABW.map(a => ({v:a, t:a, c:abwCol(a), on:a === sel}))}], cb);
-}
 let abw = '', schichtSel = null;   // null = nach Uhrzeit (07–19 Uhr Tag, sonst Nacht)
-let wsch = null;
+let wsch = null, wW = null, wF = null, wU = null, wA = null;
 function renderPick(){
-  $('vw').textContent = pick.w;
-  $('vf').textContent = pick.f; $('vf').style.color = fzCol(pick.f);
-  $('vu').textContent = pick.u; $('vu').style.color = fuCol(pick.u);
+  if (!wsch) {
+    wsch = makeWheel($('wsch'), v => { schichtSel = v; });
+    wW = makeWheel($('bw'), v => { pick.w = v; });
+    wF = makeWheel($('bf'), v => { pick.f = v; fixPick(); renderPick(); });
+    wU = makeWheel($('bu'), v => { pick.u = v; });
+    wA = makeWheel($('ba'), v => { abw = v; renderPick(); });
+    wsch.setItems(schichtItems()); wF.setItems(fzItems()); wA.setItems(abwItems());
+  }
+  wW.setItems(wacheItems()); wW.set(pick.w);
+  wF.set(pick.f);
+  wU.setItems(fuItems(pick.f)); wU.set(pick.u);
+  wA.set(abw);
   $('kombox').hidden = abw !== 'K';
-  $('va').textContent = abw || '–'; $('va').style.color = abwCol(abw);
   $('start').textContent = abw ? abw + ' speichern' : 'Dienst beginnen';
   $('sbox').style.visibility = abw ? 'hidden' : 'visible';
-  if (!wsch) wsch = makeWheel($('wsch'), v => { schichtSel = v; });
   wsch.set(schichtSel === null ? autoSchicht() : schichtSel);
 }
-$('ba').onclick = () => pickAbw(abw, v => { abw = v; renderPick(); });
 function wachenListe(){
   const s = new Set([1,2,3,4,10,11,20,21,30,31,40,41]);
   HIST.forEach(h => s.add(Number(h.w)));
@@ -495,9 +517,6 @@ function wachenRaster(sel = pick.w){   // Spalten: 1/10/11 | 2/20/21 | 3/30/31 |
   for (let r = 0; r < rows; r++) cols.forEach(k => items.push(g[k][r] ? {v:g[k][r], t:g[k][r], on:g[k][r] === String(sel)} : {e:1}));
   return {cols: cols.length, items};
 }
-$('bw').onclick = () => { const r = wachenRaster(); openSheet('Wache', [{cols:r.cols, items:r.items}], v => { pick.w = v; renderPick(); }); };
-$('bf').onclick = () => openSheet('Fahrzeug', [{cols:3, items: FAHRZEUGE.map(f => ({v:f, t:f, c:fzCol(f), on:f === pick.f}))}], v => { pick.f = v; fixPick(); renderPick(); });
-$('bu').onclick = () => openSheet('Funktion', [{cols:4, items: fuFor(pick.f).map(f => ({v:f, t:f, c:fuCol(f), on:f === pick.u}))}], v => { pick.u = v; renderPick(); });
 
 /* ---------- Einsatz hinzufügen: Feuer | TH | Rettung | Sonstige (Top 5 oben) ---------- */
 const grpOf = k => k === 'Feuer' ? 'Feuer' : k === 'Hilfeleistungen' ? 'TH' : k === 'Rettungsdienst' ? 'Rettungsdienst' : 'Sonstige';
@@ -608,12 +627,13 @@ function editDienst(key){
   if (!x) return;
   const st = {s:x.schicht || '', d:x.d, art:x.art || '', kom:x.kom || '', w:String(x.w || 10), f:x.f || 'HLF', u:x.fu || 'MA', e:[...x.e]};
   const feld = (id, label) => `<div><label>${label}</label><button type="button" class="sel" id="ed-${id}"><span></span></button></div>`;
+  const rad = (id, label) => `<div><label>${label}</label><div id="ed-${id}"></div></div>`;
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>Tag bearbeiten</span><button type="button" class="xc" id="ed-x" aria-label="Schließen">✕</button></div>
-    <div class="g21" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${feld('a', 'Dienstfrei')}</div>
+    <div class="g21" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${rad('a', 'Dienstfrei')}</div>
     <input id="ed-date" type="date" class="ghost" tabindex="-1" min="${EDIT_AB}" value="${st.d}">
     <div id="ed-kombox"><label>Kommentar</label><input id="ed-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <div id="ed-box">
-      <div class="g3">${feld('w', 'Wache')}${feld('f', 'Fahrzeug')}${feld('u', 'Funktion')}</div>
+      <div class="g3">${rad('w', 'Wache')}${rad('f', 'Fahrzeug')}${rad('u', 'Funktion')}</div>
       <label style="margin-top:16px">Einsätze</label>
       <div id="ed-list"></div>
       <div class="g4">${EGRP.map(([g, k, t]) => `<button type="button" class="sel" id="ed-g${k}" style="color:${GC[g]}">${t}</button>`).join('')}</div>
@@ -624,9 +644,8 @@ function editDienst(key){
   const set = (id, text, col) => { const s = $('ed-' + id).firstElementChild; s.textContent = text; s.style.color = col || '#fff'; };
   const draw = () => {
     set('d', wdLabel(st.d));
-    set('a', st.art || '–', abwCol(st.art));
     $('ed-sbox').style.visibility = st.art ? 'hidden' : 'visible';
-    set('w', st.w); set('f', st.f, fzCol(st.f)); set('u', st.u, fuCol(st.u));
+    wW.set(st.w); wF.set(st.f); wU.setItems(fuItems(st.f)); wU.set(st.u); wA.set(st.art);
     $('ed-box').style.display = st.art ? 'none' : 'block';
     $('ed-kombox').style.display = st.art === 'K' ? 'block' : 'none';
     $('ed-list').innerHTML = st.e.map((s,i) => `<div class="eli"><span style="color:${stCol(s)}">${esc(s)}</span><button type="button" data-i="${i}" aria-label="Einsatz entfernen">✕</button></div>`).join('') || '<div class="mut">Keine Einsätze</div>';
@@ -634,11 +653,12 @@ function editDienst(key){
   };
   $('ed-d').onclick = () => { const i = $('ed-date'); i.value = st.d; try { i.showPicker(); } catch(e) { i.focus(); i.click(); } };
   $('ed-date').onchange = () => { if ($('ed-date').value) { st.d = $('ed-date').value; draw(); } };
-  const wh = makeWheel($('ed-s'), v => { st.s = v; });
-  $('ed-a').onclick = () => pickAbw(st.art, v => { st.art = v; draw(); });
-  $('ed-w').onclick = () => { const r = wachenRaster(st.w); openSheet('Wache', [{cols:r.cols, items:r.items}], v => { st.w = v; draw(); }); };
-  $('ed-f').onclick = () => openSheet('Fahrzeug', [{cols:3, items: FAHRZEUGE.map(f => ({v:f, t:f, c:fzCol(f), on:f === st.f}))}], v => { st.f = v; if (!fuFor(v).includes(st.u)) st.u = fuFor(v)[0]; draw(); });
-  $('ed-u').onclick = () => openSheet('Funktion', [{cols:4, items: fuFor(st.f).map(f => ({v:f, t:f, c:fuCol(f), on:f === st.u}))}], v => { st.u = v; draw(); });
+  const wS = makeWheel($('ed-s'), v => { st.s = v; });
+  const wA = makeWheel($('ed-a'), v => { st.art = v; draw(); });
+  const wW = makeWheel($('ed-w'), v => { st.w = v; });
+  const wF = makeWheel($('ed-f'), v => { st.f = v; if (!fuFor(v).includes(st.u)) st.u = fuFor(v)[0]; draw(); });
+  const wU = makeWheel($('ed-u'), v => { st.u = v; });
+  wS.setItems(schichtItems()); wA.setItems(abwItems()); wW.setItems(wacheItems()); wF.setItems(fzItems());
   EGRP.forEach(([g, k]) => $('ed-g' + k).onclick = () => {
     if (st.e.length >= 10) { say('Maximal 10 Einsätze pro Dienst.', 'err'); return; }
     pickStich(g, v => { if (v) { st.e.push(v); draw(); } });
@@ -659,7 +679,7 @@ function editDienst(key){
   };
   $('ed-ok').onclick = () => {
     if (st.d < EDIT_AB) { say('Datum ab 29.11.26 wählen.', 'err'); return; }
-    const data = st.art ? {datum:st.d, art:st.art, ...(st.art === 'K' && st.kom.trim() ? {kommentar:st.kom.trim()} : {})} : {datum:st.d, wache:Number(st.w), fahrzeug:st.f, funktion:st.u, ...(st.s ? {schicht:st.s} : {})};
+    const data = st.art ? {datum:st.d, art:st.art, ...(st.art === 'K' && st.kom.trim() ? {kommentar:st.kom.trim()} : {})} : {datum:st.d, wache:Number(st.w), fahrzeug:st.f, funktion:st.u, ...(st.s === 'tag' || st.s === 'nacht' ? {schicht:st.s} : {})};
     saveEdit(x, data, st.art ? [] : st.e);
     $('dsheet').hidden = true;
     renderAll();
@@ -667,7 +687,7 @@ function editDienst(key){
   };
   draw();
   $('dsheet').hidden = false;
-  wh.set(st.s);
+  wS.set(st.s === 'tag' || st.s === 'nacht' ? st.s : '24');
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
 }
 
@@ -810,7 +830,7 @@ function halten(el, cb){
 }
 function tagInfo(d){
   const ds = alleDienste().filter(x => x.d === d), fr = freiTage().filter(x => x.d === d);
-  const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : t === 'nacht' ? 'Nacht' : '24') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
+  const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
     + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`; };
   const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
@@ -832,8 +852,8 @@ function planDialog(d){
   const knopf = (id, t, extra) => `<button type="button" id="pd-${id}" style="margin-top:8px;text-align:center${extra || ''}">${t}</button>`;
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>
     <div class="mut" style="margin:0 4px">Aktuell: ${akt ? esc(/^\d/.test(akt) ? 'FRW ' + akt : akt) : 'kein Eintrag'}</div>` + (erfasst ? `<div class="mut" style="margin:10px 4px 0">Für diesen Tag ist schon ein Dienst erfasst. Hier änderst du die Anzeige im Dienstplan, den Dienst selbst unter „Dienste“.</div>` : '') + `<div class="g21" style="grid-template-columns:1fr 1fr">
-      <div><label>Wache</label><button type="button" class="sel" id="pd-w"><span></span></button></div>
-      <div><label>Dienstfrei</label><button type="button" class="sel" id="pd-a"><span></span></button></div>
+      <div><label>Wache</label><div id="pd-w"></div></div>
+      <div><label>Dienstfrei</label><div id="pd-a"></div></div>
     </div>
     <div id="pd-kombox"><label>Kommentar</label><input id="pd-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <button type="button" id="pd-ok" class="on" style="margin-top:18px;text-align:center">Speichern</button>
@@ -842,10 +862,11 @@ function planDialog(d){
   $('dsheet').hidden = false;
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
   $('pd-no').onclick = zu;
+  const wW = makeWheel($('pd-w'), v => { st.w = v; if (v) st.art = ''; draw(); });
+  const wA = makeWheel($('pd-a'), v => { st.art = v; if (v) st.w = ''; draw(); });
+  wW.setItems([{v:'', h:'–'}, ...wacheItems()]); wA.setItems(abwItems());
   const draw = () => {
-    const w = $('pd-w').firstElementChild, a = $('pd-a').firstElementChild;
-    w.textContent = st.w || '–';
-    a.textContent = st.art || '–'; a.style.color = abwCol(st.art);
+    wW.set(st.w); wA.set(st.art);
     $('pd-kombox').style.display = st.art === 'K' ? 'block' : 'none';
   };
   const schreibe = neu => {   // ersetzt frühere eigene Eingaben dieses Tages
@@ -853,8 +874,6 @@ function planDialog(d){
     if (neu) e.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), zeit: zeit(), sent: false, datum: d, ...neu});
     saveEvents(e); zu(); renderAll();
   };
-  $('pd-w').onclick = () => { const r = wachenRaster(st.w); openSheet('Wache', [{cols:r.cols, items:r.items}], v => { st.w = v; st.art = ''; draw(); }); };
-  $('pd-a').onclick = () => openSheet('Dienstfrei', [{cols:1, items:[{v:'', t:'–', on:!st.art}]}, {cols:4, items: ABW.map(a => ({v:a, t:a, c:abwCol(a), on:a === st.art}))}], v => { st.art = v; if (v) st.w = ''; draw(); });
   $('pd-kom').oninput = () => { st.kom = $('pd-kom').value; };
   $('pd-ok').onclick = () => {
     if (!st.w && !st.art) { say('Wache oder Dienstfrei wählen.', 'err'); return; }
@@ -1002,7 +1021,7 @@ $('start').onclick = () => {
   saveCfg({w:wache, f:pick.f, fu:pick.u});
   const sch = schichtSel === null ? autoSchicht() : schichtSel;
   datumSel = null; datumCustom = false; dienstSel = null; schichtSel = null;
-  add({type:'dienst', datum, wache, fahrzeug:pick.f, funktion:pick.u, ...(sch ? {schicht:sch} : {})});
+  add({type:'dienst', datum, wache, fahrzeug:pick.f, funktion:pick.u, ...(sch === 'tag' || sch === 'nacht' ? {schicht:sch} : {})});
   say('Dienst lokal gespeichert.', 'ok');
 };
 
