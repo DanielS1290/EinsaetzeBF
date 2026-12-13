@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.13-2';
+const VERSION = '26.12.13-3';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -95,7 +95,8 @@ function makeWheel(host, onChange){
   host.className = 'wheel';
   host.innerHTML = '<div class="ws"></div><div class="wdots"></div>';
   const sc = host.firstElementChild, dd = host.lastElementChild;
-  let list = [], cur = 0, want = 0, t = 0, key = '';
+  let list = [], cur = 0, want = 0, t = 0, key = '', live = 0, quiet = false, qt = 0;
+  const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch(e){} };
   const dots = () => {
     const n = list.length, MAX = 7;
     let a = 0, b = n;
@@ -104,8 +105,9 @@ function makeWheel(host, onChange){
     dd.innerHTML = Array.from({length: b - a}, (_, k) => { const i = a + k, edge = n > MAX && ((k === 0 && a > 0) || (k === MAX - 1 && b < n)); return `<i class="${i === cur ? 'on' : ''}${edge ? ' sm' : ''}"></i>`; }).join('');
     dd.hidden = n < 2;
   };
-  const apply = () => { if (sc.clientHeight) sc.scrollTop = want * sc.clientHeight; };
+  const apply = () => { if (sc.clientHeight) { quiet = true; clearTimeout(qt); qt = setTimeout(() => { quiet = false; }, 250); live = want; sc.scrollTop = want * sc.clientHeight; } };
   sc.addEventListener('scroll', () => {
+    if (!quiet) { const l = Math.max(0, Math.min(list.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1)))); if (l !== live) { live = l; buzz(); } }
     clearTimeout(t);
     t = setTimeout(() => {
       const i = Math.max(0, Math.min(list.length - 1, Math.round(sc.scrollTop / (sc.clientHeight || 1))));
@@ -128,7 +130,7 @@ function makeWheel(host, onChange){
 const wacheItems = () => wachenListe().map(w => ({v:String(w), h:String(w)}));
 const fzItems = () => FAHRZEUGE.map(f => ({v:f, h:f, c:fzCol(f)}));
 const fuItems = f => fuFor(f).map(u => ({v:u, h:u, c:fuCol(u)}));
-const abwItems = () => [{v:'', h:'–'}, ...ABW.map(a => ({v:a, h:a, c:abwCol(a)}))];
+const abwItems = () => [{v:'', h:'nein'}, ...ABW.map(a => ({v:a, h:a, c:abwCol(a)}))];
 const schichtItems = () => [{v:'24', h:H24}, {v:'tag', h:SUN}, {v:'nacht', h:MOON}];   // oben 24 (ganzer Tag, ohne Wirkung auf die Dienste-Liste), Mitte Sonne, unten Mond
 // Schicht eines Dienstes: eigene Festlegung, sonst bei genau zwei Diensten am Tag erster = Tag, zweiter = Nacht
 const schichtVon = (x, list) => { const d = list.filter(y => !y.art); return (x.schicht === 'tag' || x.schicht === 'nacht' ? x.schicht : '') || (d.length === 2 ? (d.indexOf(x) === 0 ? 'tag' : 'nacht') : ''); };
@@ -502,7 +504,9 @@ function renderPick(){
   wA.set(abw);
   $('kombox').hidden = abw !== 'K';
   $('start').textContent = abw ? abw + ' speichern' : 'Dienst beginnen';
-  $('sbox').style.visibility = abw ? 'hidden' : 'visible';
+  $('sbox').style.display = abw ? 'none' : '';
+  $('gdat').style.gridTemplateColumns = abw ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1.5fr) minmax(0,.6fr) minmax(0,1fr)';
+  $('g3').style.display = abw ? 'none' : '';
   wsch.set(schichtSel === null ? autoSchicht() : schichtSel);
 }
 function wachenListe(){
@@ -629,7 +633,7 @@ function editDienst(key){
   const feld = (id, label) => `<div><label>${label}</label><button type="button" class="sel" id="ed-${id}"><span></span></button></div>`;
   const rad = (id, label) => `<div><label>${label}</label><div id="ed-${id}"></div></div>`;
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>Tag bearbeiten</span><button type="button" class="xc" id="ed-x" aria-label="Schließen">✕</button></div>
-    <div class="g21" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${rad('a', 'Dienstfrei')}</div>
+    <div class="g21" id="ed-grid" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${rad('a', 'Dienstfrei')}</div>
     <input id="ed-date" type="date" class="ghost" tabindex="-1" min="${EDIT_AB}" value="${st.d}">
     <div id="ed-kombox"><label>Kommentar</label><input id="ed-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <div id="ed-box">
@@ -644,7 +648,8 @@ function editDienst(key){
   const set = (id, text, col) => { const s = $('ed-' + id).firstElementChild; s.textContent = text; s.style.color = col || '#fff'; };
   const draw = () => {
     set('d', wdLabel(st.d));
-    $('ed-sbox').style.visibility = st.art ? 'hidden' : 'visible';
+    $('ed-sbox').style.display = st.art ? 'none' : '';
+    $('ed-grid').style.gridTemplateColumns = st.art ? '1.5fr 1fr' : '1.5fr .6fr 1fr';
     wW.set(st.w); wF.set(st.f); wU.setItems(fuItems(st.f)); wU.set(st.u); wA.set(st.art);
     $('ed-box').style.display = st.art ? 'none' : 'block';
     $('ed-kombox').style.display = st.art === 'K' ? 'block' : 'none';
