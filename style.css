@@ -97,8 +97,6 @@
   .l2 .lg b{min-width:28px}
   .l2 .lg em{min-width:32px}
   .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:400;cursor:pointer}
-  #dbtn:after{display:none}
-  #dbtn{justify-content:center;text-align:center;padding:0 4px;white-space:nowrap;font-size:15px}
   .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
   .sheet[hidden]{display:none}
@@ -166,6 +164,7 @@
   .wheel .wdots i.sm{transform:scale(.6)}
   #dsel,#dsel *{font-weight:800}
   .wheel .wi{white-space:nowrap}
+  #dbtn .wi{font-size:13px;padding:0 12px 0 2px}
   .ent .ic.solo{top:2px;transform:none}
   .ent.sep .ic.solo{top:12px}
   .sheet-in .wheel{background:#33353c}

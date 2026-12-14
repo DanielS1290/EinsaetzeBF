@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.13-4';
+const VERSION = '26.12.14-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -431,12 +431,21 @@ function aktuellerDienst(){
 }
 const datumListe = () => [naechsterDienst(), ...schichten()];
 
-let datumSel = null, datumCustom = false;
+let datumSel = null, datumCustom = false, wDatum = null;
 const datumLab = d => wdLabel(d).replace('\u2003', '\u2009·\u2009') + (d === heute() ? '\u2009·\u2009heute' : '');
 function buildDatum(){
   const list = datumListe();
   if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = aktuellerDienst() || list[0] || heute(); datumCustom = false; }
-  $('dlab').textContent = datumLab(datumSel);
+  if (!wDatum) wDatum = makeWheel($('dbtn'), v => {
+    if (v === 'x') {
+      const i = $('ddatum');
+      i.value = datumSel;
+      try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
+      buildDatum();   // Rad springt zurück auf das gewählte Datum
+    } else { datumSel = v; datumCustom = false; buildDatum(); }
+  });
+  { const ds = [...list]; if (!ds.includes(datumSel)) ds.push(datumSel);
+    wDatum.setItems([...ds.map(d => ({v:d, h:esc(datumLab(d))})), {v:'x', h:'Anderes Datum …'}]); wDatum.set(datumSel); }
   const lk = lokaleFuer(datumSel);
   if (!lk.some(x => x.id === dienstSel)) dienstSel = null;
   const c = dienstFuer(datumSel);
@@ -466,15 +475,6 @@ function openSheet(title, groups, cb, tc){
 $('psheet').onclick = e => { if (e.target === $('psheet')) $('psheet').hidden = true; };
 $('dsheet').onclick = e => { if (e.target === $('dsheet') && Date.now() - gehalten > 900) $('dsheet').hidden = true; };
 
-$('dbtn').onclick = () => openSheet('Datum',
-  [{items: [...datumListe().map(d => ({v:d, t:datumLab(d), on:d === datumSel})), {v:'x', t:'Anderes Datum …'}]}],
-  v => {
-    if (v === 'x') {
-      const i = $('ddatum');
-      i.value = datumSel;
-      try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
-    } else { datumSel = v; datumCustom = false; buildDatum(); }
-  });
 $('ddatum').onchange = () => { if ($('ddatum').value) { datumSel = $('ddatum').value; datumCustom = true; buildDatum(); } };
 
 /* ---------- Wache / Fahrzeug / Funktion ---------- */
@@ -724,7 +724,7 @@ function saveEdit(x, data, ein){
 }
 
 function renderDienste(){
-  const lim = imZyklus(dayNum(heute()), rhythmPhase()) ? heute() : naechsterDienst();   // heute bzw. nächste Schicht – weiter Entferntes wird nicht gezeigt
+  const lim = naechsterDienst();   // nächste Schicht steht oben – weiter Entferntes wird nicht gezeigt
   const real = tage().filter(g => g.d <= lim).map(g => ({d:g.d, rows:[...g.rows]}));
   freiTage().filter(f => f.d <= lim).forEach(f => { const g = real.find(r => r.d === f.d); if (g) g.rows.push(f); else real.push({d:f.d, rows:[f]}); });
   const have = new Set(real.map(g => g.d));
