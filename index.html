@@ -17,7 +17,11 @@
 
 <section id="t-dash">
   <h1>Dashboard</h1>
-  <button type="button" class="sel bold" id="jbtn"><span id="jlab">Alle Jahre</span></button>
+  <div class="jahr">
+    <button type="button" class="pf" id="jzur" aria-label="Voriges Jahr">‹</button>
+    <button type="button" id="jbtn"><span id="jlab">Alle Jahre</span></button>
+    <button type="button" class="pf" id="jvor" aria-label="Nächstes Jahr">›</button>
+  </div>
   <div class="kpis" id="kpis"></div>
   <div class="card"><h3>Einsätze</h3><div id="c-kat"></div></div>
   <div class="card"><h3>Einsätze pro Jahr</h3><div id="c-jahr"></div>

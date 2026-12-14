@@ -245,6 +245,7 @@ function renderDash(){
   const jahre = [...new Set(all.map(t => t.d.slice(0,4)))].sort().reverse();
   if (jahrSel && !jahre.includes(jahrSel)) jahrSel = '';
   $('jlab').textContent = jahrSel || 'Alle Jahre';
+  { const l = dashJahre(), i = l.indexOf(jahrSel); $('jzur').disabled = i <= 0; $('jvor').disabled = i >= l.length - 1; }
   const jr = jahrSel, TG = all.filter(t => !jr || t.d.slice(0,4) === jr);
 
   const kc = {}, st = {}, wa = {}, fu = {}, efu = {};
@@ -431,7 +432,7 @@ function aktuellerDienst(){
 const datumListe = () => [naechsterDienst(), ...schichten()];
 
 let datumSel = null, datumCustom = false;
-const datumLab = d => wdLabel(d) + (d === heute() ? ' · heute' : '');
+const datumLab = d => wdLabel(d).replace('\u2003', '\u2009·\u2009') + (d === heute() ? '\u2009·\u2009heute' : '');
 function buildDatum(){
   const list = datumListe();
   if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = aktuellerDienst() || list[0] || heute(); datumCustom = false; }
@@ -1038,6 +1039,11 @@ $('save').onclick = () => {
   ladeStamm();
 };
 
+// Reihenfolge von alt nach neu, „Alle Jahre“ (leer) am neuen Ende
+const dashJahre = () => [...[...new Set(tage().map(t => t.d.slice(0,4)))].sort(), ''];
+const dashBlaettern = r => { const l = dashJahre(), i = l.indexOf(jahrSel) + r; if (l[i] !== undefined) { jahrSel = l[i]; renderDash(); renderStat(); } };
+$('jzur').onclick = () => dashBlaettern(-1);
+$('jvor').onclick = () => dashBlaettern(1);
 $('jbtn').onclick = () => {
   const jahre = [...new Set(tage().map(t => t.d.slice(0,4)))].sort().reverse();
   openSheet('Zeitraum', [{cols:1, items:[{v:'', t:'Alle Jahre', on:!jahrSel}]}, {cols:3, items: jahre.map(j => ({v:j, t:j, on:j === jahrSel}))}],
