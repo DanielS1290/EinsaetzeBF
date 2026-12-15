@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.14-2';
+const VERSION = '26.12.15-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -433,17 +433,25 @@ const datumListe = () => [naechsterDienst(), ...schichten()];
 
 let datumSel = null, datumCustom = false, wDatum = null;
 const datumLab = d => wdLabel(d).replace('\u2003', '\u2009·\u2009') + (d === heute() ? '\u2009·\u2009heute' : '');
+function datumKalender(){
+  const i = $('ddatum');
+  i.value = datumSel;
+  try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
+}
 function buildDatum(){
   const list = datumListe();
   if (!datumSel || (!datumCustom && !list.includes(datumSel))) { datumSel = aktuellerDienst() || list[0] || heute(); datumCustom = false; }
   if (!wDatum) wDatum = makeWheel($('dbtn'), v => {
-    if (v === 'x') {
-      const i = $('ddatum');
-      i.value = datumSel;
-      try { i.showPicker(); } catch(e) { i.focus(); i.click(); }   // öffnet direkt die Monatsauswahl
-      buildDatum();   // Rad springt zurück auf das gewählte Datum
-    } else { datumSel = v; datumCustom = false; buildDatum(); }
+    if (v === 'x') { datumKalender(); buildDatum(); }   // Rad springt zurück auf das gewählte Datum
+    else { datumSel = v; datumCustom = false; buildDatum(); }
   });
+  // langer Druck: Kalender für freie Datumswahl. Der Picker darf erst beim Loslassen öffnen (Touch gibt nur dort die nötige Nutzer-Aktivierung)
+  let hold = false;
+  const los = e => { if (hold) { hold = false; datumKalender(); } if (e.type === 'click' && Date.now() - gehalten < 900) e.stopImmediatePropagation(); };
+  halten($('dbtn'), () => { hold = true; });
+  $('dbtn').addEventListener('pointerdown', () => { hold = false; });
+  $('dbtn').addEventListener('pointerup', los);
+  $('dbtn').addEventListener('click', los, true);
   { const ds = [...list]; if (!ds.includes(datumSel)) ds.push(datumSel);
     wDatum.setItems([...ds.map(d => ({v:d, h:esc(datumLab(d))})), {v:'x', h:'Anderes Datum …'}]); wDatum.set(datumSel); }
   const lk = lokaleFuer(datumSel);
