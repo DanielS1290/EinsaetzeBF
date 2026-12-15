@@ -166,7 +166,7 @@
   .wheel .wdots i.sm{transform:scale(.6)}
   #dsel,#dsel *{font-weight:800}
   .wheel .wi{white-space:nowrap}
-  #dbtn .wi{font-size:13px;padding:0 12px 0 2px}
+  #dbtn .wi,#ed-d .wi{font-size:13px;padding:0 12px 0 2px}
   .ent .ic.solo{top:2px;transform:none}
   .ent.sep .ic.solo{top:12px}
   .sheet-in .wheel{background:#33353c}

@@ -640,7 +640,7 @@ function editDienst(key){
   const feld = (id, label) => `<div><label>${label}</label><button type="button" class="sel" id="ed-${id}"><span></span></button></div>`;
   const rad = (id, label) => `<div><label>${label}</label><div id="ed-${id}"></div></div>`;
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>Tag bearbeiten</span><button type="button" class="xc" id="ed-x" aria-label="Schließen">✕</button></div>
-    <div class="g21" id="ed-grid" style="grid-template-columns:1.5fr .6fr 1fr">${feld('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${rad('a', 'Dienstfrei')}</div>
+    <div class="g21" id="ed-grid" style="grid-template-columns:1.5fr .6fr 1fr">${rad('d', 'Datum')}<div id="ed-sbox"><label>Schicht</label><div id="ed-s"></div></div>${rad('a', 'Dienstfrei')}</div>
     <input id="ed-date" type="date" class="ghost" tabindex="-1" min="${EDIT_AB}" value="${st.d}">
     <div id="ed-kombox"><label>Kommentar</label><input id="ed-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <div id="ed-box">
@@ -654,7 +654,8 @@ function editDienst(key){
     <button type="button" id="ed-del" style="margin-top:22px;text-align:center;color:#ff7b7b">Eintrag löschen</button>`;
   const set = (id, text, col) => { const s = $('ed-' + id).firstElementChild; s.textContent = text; s.style.color = col || '#fff'; };
   const draw = () => {
-    set('d', wdLabel(st.d));
+    { const ds = datumListe().filter(d => d >= EDIT_AB); if (!ds.includes(st.d)) ds.push(st.d);
+      wD.setItems([...ds.map(d => ({v:d, h:esc(datumLab(d))})), {v:'x', h:'Anderes Datum …'}]); wD.set(st.d); }
     $('ed-sbox').style.display = st.art ? 'none' : '';
     $('ed-grid').style.gridTemplateColumns = st.art ? '1.5fr 1fr' : '1.5fr .6fr 1fr';
     wW.set(st.w); wF.set(st.f); wU.setItems(fuItems(st.f)); wU.set(st.u); wA.set(st.art);
@@ -663,7 +664,14 @@ function editDienst(key){
     $('ed-list').innerHTML = st.e.map((s,i) => `<div class="eli"><span style="color:${stCol(s)}">${esc(s)}</span><button type="button" data-i="${i}" aria-label="Einsatz entfernen">✕</button></div>`).join('') || '<div class="mut">Keine Einsätze</div>';
     $('ed-list').querySelectorAll('button').forEach(b => b.onclick = () => { st.e.splice(Number(b.dataset.i), 1); draw(); });
   };
-  $('ed-d').onclick = () => { const i = $('ed-date'); i.value = st.d; try { i.showPicker(); } catch(e) { i.focus(); i.click(); } };
+  const kal = () => { const i = $('ed-date'); i.value = st.d; try { i.showPicker(); } catch(e) { i.focus(); i.click(); } };
+  const wD = makeWheel($('ed-d'), v => { if (v === 'x') { kal(); draw(); } else { st.d = v; draw(); } });   // wie in Erfassen: Rad + langer Druck = Kalender
+  { let hold = false;
+    const los = e => { if (hold) { hold = false; kal(); } if (e.type === 'click' && Date.now() - gehalten < 900) e.stopImmediatePropagation(); };
+    halten($('ed-d'), () => { hold = true; });
+    $('ed-d').addEventListener('pointerdown', () => { hold = false; });
+    $('ed-d').addEventListener('pointerup', los);
+    $('ed-d').addEventListener('click', los, true); }
   $('ed-date').onchange = () => { if ($('ed-date').value) { st.d = $('ed-date').value; draw(); } };
   const wS = makeWheel($('ed-s'), v => { st.s = v; });
   const wA = makeWheel($('ed-a'), v => { st.art = v; draw(); });
