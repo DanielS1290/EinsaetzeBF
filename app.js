@@ -854,10 +854,12 @@ function tagInfo(d){
     + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`; };
   const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
+  const pk = (events().filter(k => k.type === 'plan' && k.datum === d).pop() || {}).kommentar || '';
   const leer = !ds.length && !fr.length;
   if (leer && !plan) return;   // Tag ohne Eintrag: nichts tun
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>${wdLabel(d)}</span><button type="button" class="xc" id="ti-x" aria-label="Schließen">✕</button></div>`
     + schichtOrdnung(ds).map(dienst).join('') + fr.map(frei).join('')
+    + (pk ? `<div style="margin:12px 4px 0">${esc(pk)}</div>` : '')
     + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
     + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
   $('dsheet').hidden = false;
@@ -868,14 +870,14 @@ function planDialog(d){
   const evs = events(), akt = planDaten()[d] || '';
   const erfasst = alleDienste().some(x => x.d === d && (x.src === 'l' || evs.some(k => k.type === 'korr' && k.ref === x.ref))) || evs.some(k => k.type === 'korr' && k.art && k.datum === d);
   const frei = evs.filter(k => k.type === 'frei' && k.datum === d).pop();
-  const st = {w: /^\d+$/.test(akt) ? akt : '', art: ABW.includes(akt) ? akt : '', kom: (frei && frei.kommentar) || ''};
+  const st = {w: /^\d+$/.test(akt) ? akt : '', art: ABW.includes(akt) ? akt : '', kom: (evs.filter(k => (k.type === 'frei' || k.type === 'plan') && k.datum === d && !k.leer).pop() || {}).kommentar || ''};
   const knopf = (id, t, extra) => `<button type="button" id="pd-${id}" style="margin-top:8px;text-align:center${extra || ''}">${t}</button>`;
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>
     <div class="mut" style="margin:0 4px">Aktuell: ${akt ? esc(/^\d/.test(akt) ? 'FRW ' + akt : akt) : 'kein Eintrag'}</div>` + (erfasst ? `<div class="mut" style="margin:10px 4px 0">Für diesen Tag ist schon ein Dienst erfasst. Hier änderst du die Anzeige im Dienstplan, den Dienst selbst unter „Dienste“.</div>` : '') + `<div class="g21" style="grid-template-columns:1fr 1fr">
       <div><label>Wache</label><div id="pd-w"></div></div>
       <div><label>Dienstfrei</label><div id="pd-a"></div></div>
     </div>
-    <div id="pd-kombox"><label>Kommentar</label><input id="pd-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
+    <div id="pd-kombox"><label>Bemerkung</label><input id="pd-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
     <button type="button" id="pd-ok" class="on" style="margin-top:18px;text-align:center">Speichern</button>
     ${knopf('no', 'Abbrechen')}${knopf('leer', 'Feld leeren', ';margin-top:22px;color:#ff7b7b')}${knopf('reset', 'Eigene Eingabe zurücksetzen')}`;
   const zu = () => { $('dsheet').hidden = true; };
@@ -887,7 +889,6 @@ function planDialog(d){
   wW.setItems([{v:'', h:'–'}, ...wacheItems()]); wA.setItems(abwItems());
   const draw = () => {
     wW.set(st.w); wA.set(st.art);
-    $('pd-kombox').style.display = st.art === 'K' ? 'block' : 'none';
   };
   const schreibe = neu => {   // ersetzt frühere eigene Eingaben dieses Tages
     const e = events().filter(k => !((k.type === 'frei' || k.type === 'plan') && k.datum === d));
@@ -897,8 +898,8 @@ function planDialog(d){
   $('pd-kom').oninput = () => { st.kom = $('pd-kom').value; };
   $('pd-ok').onclick = () => {
     if (!st.w && !st.art) { say('Wache oder Dienstfrei wählen.', 'err'); return; }
-    const kom = st.art === 'K' ? st.kom.trim() : '';
-    schreibe(st.art ? {type:'frei', art:st.art, ...(kom ? {kommentar:kom} : {})} : {type:'plan', wache:Number(st.w)});
+    const kom = st.kom.trim();
+    schreibe(st.art ? {type:'frei', art:st.art, ...(kom ? {kommentar:kom} : {})} : {type:'plan', wache:Number(st.w), ...(kom ? {kommentar:kom} : {})});
   };
   $('pd-leer').onclick = () => schreibe({type:'plan', leer:true});
   $('pd-reset').onclick = () => schreibe(null);
