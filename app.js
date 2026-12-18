@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.15-1';
+const VERSION = '26.12.18-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -599,6 +599,7 @@ function renderErf(){
     const dienst = () => `FRW ${esc(x.wache)}${SEP}<span style="color:${fzCol(x.fahrzeug)}">${esc(x.fahrzeug)}</span>${SEP}<span style="color:${fuCol(x.funktion)}">${esc(x.funktion)}</span>`;
     const text = x.type === 'dienst' ? dienst()
       : x.type === 'frei' ? abwSpan(x.art) + (x.kommentar ? SEP + esc(x.kommentar) : '')
+      : x.type === 'notiz' ? 'Bemerkung: ' + (x.text ? esc(x.text) : 'gelöscht')
       : x.type === 'plan' ? 'Dienstplan: ' + (x.leer ? 'Feld geleert' : 'FRW ' + esc(x.wache))
       : x.type === 'korr' ? (x.del ? 'Gelöscht: Eintrag aus der Historie' : 'Geändert: ' + (x.art ? abwSpan(x.art) : dienst()))
       : `<span style="color:${stCol(x.stichwort)}">${esc(x.stichwort)}</span>`;
@@ -801,7 +802,7 @@ function planDaten(){   // Excel als Grundlage; was in der App erfasst oder geä
 let planJahr = heute().slice(0,4);
 const planJahre = m => [...new Set([heute().slice(0,4), ...Object.keys(m).map(d => d.slice(0,4))])].sort().reverse();
 function renderPlan(){
-  const m = planDaten(), y = planJahr, cnt = {};
+  const m = planDaten(), nz = notizen(), y = planJahr, cnt = {};
   $('plab').textContent = y;
   const js = planJahre(m).slice().reverse(), ji = js.indexOf(y);
   $('pzur').disabled = ji <= 0; $('pvor').disabled = ji >= js.length - 1;
@@ -811,7 +812,7 @@ function renderPlan(){
     for (let mo = 0; mo < 12; mo++) {
       if (d > new Date(Date.UTC(+y, mo+1, 0)).getUTCDate()) { h += '<i class="no"></i>'; continue; }
       const key = `${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, c = m[key], wi = wdIdx(key);
-      const cls = (key === heute() ? ' now' : '');
+      const cls = (key === heute() ? ' now' : '') + (nz[key] ? ' nt' : '');
       if (c) {
         c.split('/').forEach(p => cnt[p] = (cnt[p]||0) + 1);
         const col = planCol(c.split('/')[0]);
@@ -848,6 +849,7 @@ function halten(el, cb){
   el.onpointerup = el.onpointercancel = el.onpointerleave = stop;
   el.oncontextmenu = e => e.preventDefault();
 }
+const notizen = () => { const m = {}; events().filter(k => k.type === 'notiz').forEach(k => { if (k.text) m[k.datum] = k.text; else delete m[k.datum]; }); return m; };   // freie Bemerkung je Tag, neuester Eintrag gilt
 function tagInfo(d){
   const ds = alleDienste().filter(x => x.d === d), fr = freiTage().filter(x => x.d === d);
   const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
@@ -856,15 +858,25 @@ function tagInfo(d){
   const plan = planDaten()[d];
   const pk = (events().filter(k => k.type === 'plan' && k.datum === d).pop() || {}).kommentar || '';
   const leer = !ds.length && !fr.length;
-  if (leer && !plan) return;   // Tag ohne Eintrag: nichts tun
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>${wdLabel(d)}</span><button type="button" class="xc" id="ti-x" aria-label="Schließen">✕</button></div>`
     + schichtOrdnung(ds).map(dienst).join('') + fr.map(frei).join('')
     + (pk ? `<div style="margin:12px 4px 0">${esc(pk)}</div>` : '')
     + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
-    + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
+    + `<div style="margin:16px 4px 0"><label>Bemerkung</label><textarea id="ti-n" class="txt" rows="3" maxlength="500" style="width:100%;resize:vertical">${esc(notizen()[d] || '')}</textarea></div>`
+    + `<button type="button" id="ti-save" class="on" style="margin-top:12px;text-align:center">Speichern</button>`
+    + `<button type="button" id="ti-ok" style="margin-top:8px;text-align:center">Schließen</button>`;
   $('dsheet').hidden = false;
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
   $('ti-ok').onclick = $('ti-x').onclick = () => { $('dsheet').hidden = true; };
+  $('ti-save').onclick = () => {
+    const t = $('ti-n').value.trim();
+    if (t !== (notizen()[d] || '')) {
+      const e = events().filter(k => !(k.type === 'notiz' && k.datum === d));
+      e.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), zeit: zeit(), sent: false, type: 'notiz', datum: d, text: t});
+      saveEvents(e);
+    }
+    $('dsheet').hidden = true; renderAll();
+  };
 }
 function planDialog(d){
   const evs = events(), akt = planDaten()[d] || '';
