@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.18-1';
+const VERSION = '26.12.18-2';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -802,7 +802,7 @@ function planDaten(){   // Excel als Grundlage; was in der App erfasst oder geä
 let planJahr = heute().slice(0,4);
 const planJahre = m => [...new Set([heute().slice(0,4), ...Object.keys(m).map(d => d.slice(0,4))])].sort().reverse();
 function renderPlan(){
-  const m = planDaten(), nz = notizen(), y = planJahr, cnt = {};
+  const m = planDaten(), y = planJahr, cnt = {};
   $('plab').textContent = y;
   const js = planJahre(m).slice().reverse(), ji = js.indexOf(y);
   $('pzur').disabled = ji <= 0; $('pvor').disabled = ji >= js.length - 1;
@@ -812,7 +812,7 @@ function renderPlan(){
     for (let mo = 0; mo < 12; mo++) {
       if (d > new Date(Date.UTC(+y, mo+1, 0)).getUTCDate()) { h += '<i class="no"></i>'; continue; }
       const key = `${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, c = m[key], wi = wdIdx(key);
-      const cls = (key === heute() ? ' now' : '') + (nz[key] ? ' nt' : '');
+      const cls = (key === heute() ? ' now' : '');
       if (c) {
         c.split('/').forEach(p => cnt[p] = (cnt[p]||0) + 1);
         const col = planCol(c.split('/')[0]);
@@ -857,39 +857,29 @@ function tagInfo(d){
   const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
   const pk = (events().filter(k => k.type === 'plan' && k.datum === d).pop() || {}).kommentar || '';
-  const leer = !ds.length && !fr.length;
+  const leer = !ds.length && !fr.length, nt = notizen()[d] || '';
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>${wdLabel(d)}</span><button type="button" class="xc" id="ti-x" aria-label="Schließen">✕</button></div>`
     + schichtOrdnung(ds).map(dienst).join('') + fr.map(frei).join('')
-    + (pk ? `<div style="margin:12px 4px 0">${esc(pk)}</div>` : '')
-    + (leer ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
-    + `<div style="margin:16px 4px 0"><label>Bemerkung</label><textarea id="ti-n" class="txt" rows="3" maxlength="500" style="width:100%;resize:vertical">${esc(notizen()[d] || '')}</textarea></div>`
-    + `<button type="button" id="ti-save" class="on" style="margin-top:12px;text-align:center">Speichern</button>`
-    + `<button type="button" id="ti-ok" style="margin-top:8px;text-align:center">Schließen</button>`;
+    + (nt || pk ? `<div style="margin:12px 4px 0;white-space:pre-wrap">${esc(nt || pk)}</div>` : '')
+    + (leer && (plan || !(nt || pk)) ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
+    + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
   $('dsheet').hidden = false;
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
   $('ti-ok').onclick = $('ti-x').onclick = () => { $('dsheet').hidden = true; };
-  $('ti-save').onclick = () => {
-    const t = $('ti-n').value.trim();
-    if (t !== (notizen()[d] || '')) {
-      const e = events().filter(k => !(k.type === 'notiz' && k.datum === d));
-      e.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), zeit: zeit(), sent: false, type: 'notiz', datum: d, text: t});
-      saveEvents(e);
-    }
-    $('dsheet').hidden = true; renderAll();
-  };
 }
 function planDialog(d){
   const evs = events(), akt = planDaten()[d] || '';
   const erfasst = alleDienste().some(x => x.d === d && (x.src === 'l' || evs.some(k => k.type === 'korr' && k.ref === x.ref))) || evs.some(k => k.type === 'korr' && k.art && k.datum === d);
   const frei = evs.filter(k => k.type === 'frei' && k.datum === d).pop();
-  const st = {w: /^\d+$/.test(akt) ? akt : '', art: ABW.includes(akt) ? akt : '', kom: (evs.filter(k => (k.type === 'frei' || k.type === 'plan') && k.datum === d && !k.leer).pop() || {}).kommentar || ''};
+  const st = {w: /^\d+$/.test(akt) ? akt : '', art: ABW.includes(akt) ? akt : '', kom: notizen()[d] || (evs.filter(k => (k.type === 'frei' || k.type === 'plan') && k.datum === d && !k.leer).pop() || {}).kommentar || ''};
+  const kom0 = st.kom;
   const knopf = (id, t, extra) => `<button type="button" id="pd-${id}" style="margin-top:8px;text-align:center${extra || ''}">${t}</button>`;
   $('dopts').innerHTML = `<div class="sheet-t">${wdLabel(d)}</div>
     <div class="mut" style="margin:0 4px">Aktuell: ${akt ? esc(/^\d/.test(akt) ? 'FRW ' + akt : akt) : 'kein Eintrag'}</div>` + (erfasst ? `<div class="mut" style="margin:10px 4px 0">Für diesen Tag ist schon ein Dienst erfasst. Hier änderst du die Anzeige im Dienstplan, den Dienst selbst unter „Dienste“.</div>` : '') + `<div class="g21" style="grid-template-columns:1fr 1fr">
       <div><label>Wache</label><div id="pd-w"></div></div>
       <div><label>Dienstfrei</label><div id="pd-a"></div></div>
     </div>
-    <div id="pd-kombox"><label>Bemerkung</label><input id="pd-kom" class="txt" maxlength="200" value="${esc(st.kom)}"></div>
+    <div id="pd-kombox"><label>Bemerkung</label><textarea id="pd-kom" class="txt" rows="2" maxlength="500" style="width:100%;resize:none">${esc(st.kom)}</textarea></div>
     <button type="button" id="pd-ok" class="on" style="margin-top:18px;text-align:center">Speichern</button>
     ${knopf('no', 'Abbrechen')}${knopf('leer', 'Feld leeren', ';margin-top:22px;color:#ff7b7b')}${knopf('reset', 'Eigene Eingabe zurücksetzen')}`;
   const zu = () => { $('dsheet').hidden = true; };
@@ -909,8 +899,13 @@ function planDialog(d){
   };
   $('pd-kom').oninput = () => { st.kom = $('pd-kom').value; };
   $('pd-ok').onclick = () => {
-    if (!st.w && !st.art) { say('Wache oder Dienstfrei wählen.', 'err'); return; }
     const kom = st.kom.trim();
+    if (kom !== kom0.trim()) {   // Bemerkung gilt für den Tag, auch ohne Wache/Dienstfrei
+      const e = events().filter(k => !(k.type === 'notiz' && k.datum === d));
+      e.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2,5), zeit: zeit(), sent: false, type: 'notiz', datum: d, text: kom});
+      saveEvents(e);
+    }
+    if (!st.w && !st.art) { if (kom !== kom0.trim()) { zu(); renderAll(); } else say('Wache oder Dienstfrei wählen.', 'err'); return; }
     schreibe(st.art ? {type:'frei', art:st.art, ...(kom ? {kommentar:kom} : {})} : {type:'plan', wache:Number(st.w), ...(kom ? {kommentar:kom} : {})});
   };
   $('pd-leer').onclick = () => schreibe({type:'plan', leer:true});
