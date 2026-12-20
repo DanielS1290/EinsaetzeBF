@@ -494,7 +494,7 @@ const ABW = ['AGZ','U','AGU','AGF','RB','BSF','RDF','K'];
 const AC = {AGZ:'#a3e635', K:'#facc15', U:'#22c55e', AGU:'#2dd4bf', RB:'#3b82f6', BSF:'#a855f7', RDF:'#a855f7', AGF:'#bbf7d0'};
 const abwCol = a => AC[a] || '#fff';
 const abwSpan = a => `<span style="color:${abwCol(a)}">${esc(a)}</span>`;
-let abw = '', schichtSel = null;   // null = nach Uhrzeit (07–19 Uhr Tag, sonst Nacht)
+let abw = '', schichtSel = null;   // null = Vorgabe 24
 let wsch = null, wW = null, wF = null, wU = null, wA = null;
 function renderPick(){
   if (!wsch) {
@@ -514,7 +514,7 @@ function renderPick(){
   $('sbox').style.display = abw ? 'none' : '';
   $('gdat').style.gridTemplateColumns = abw ? 'minmax(0,1.5fr) minmax(0,1fr)' : 'minmax(0,1.5fr) minmax(0,.6fr) minmax(0,1fr)';
   $('g3').style.display = abw ? 'none' : '';
-  wsch.set(schichtSel === null ? autoSchicht() : schichtSel);
+  wsch.set(schichtSel === null ? '24' : schichtSel);
 }
 function wachenListe(){
   const s = new Set([1,2,3,4,10,11,20,21,30,31,40,41]);
@@ -1047,7 +1047,7 @@ $('start').onclick = () => {
   if (!wache) { say('Wache fehlt.', 'err'); return; }
   if (alleDienste().some(x => x.d === datum && !x.u) && !confirm('Für dieses Datum gibt es schon einen Dienst. Als zweite Hälfte (anderes Fahrzeug) anlegen?')) return;
   saveCfg({w:wache, f:pick.f, fu:pick.u});
-  const sch = schichtSel === null ? autoSchicht() : schichtSel;
+  const sch = schichtSel === null ? '24' : schichtSel;
   datumSel = null; datumCustom = false; dienstSel = null; schichtSel = null;
   add({type:'dienst', datum, wache, fahrzeug:pick.f, funktion:pick.u, ...(sch === 'tag' || sch === 'nacht' ? {schicht:sch} : {})});
   say('Dienst lokal gespeichert.', 'ok');
