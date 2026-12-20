@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.18-2';
+const VERSION = '26.12.20-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
