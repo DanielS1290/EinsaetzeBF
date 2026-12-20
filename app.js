@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.20-1';
+const VERSION = '26.12.20-2';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -1103,6 +1103,7 @@ document.addEventListener('touchend', e => {
   sok = false;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
+  if (curTab() === 't-dash') { (dx < 0 ? $('jvor') : $('jzur')).click(); return; }   // Dashboard: Wischen wechselt das Jahr (wie in der FF-App)
   const i = TABS.indexOf(curTab()) + (dx < 0 ? 1 : -1);
   if (i >= 0 && i < TABS.length) tab(TABS[i], dx < 0 ? 1 : -1);
 }, {passive:true});
