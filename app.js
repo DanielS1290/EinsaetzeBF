@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.20-2';
+const VERSION = '26.12.20-3';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -1090,6 +1090,9 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   const d = TABS.indexOf(b.dataset.tab) - TABS.indexOf(curTab());
   tab(b.dataset.tab, d ? Math.sign(d) : 0);
 });
+
+/* Dashboard: Jahres-Bubble löst sich beim Scrollen ab und bleibt oben mittig stehen */
+addEventListener('scroll', () => { const j = document.querySelector('#t-dash .jahr'); if (j) j.classList.toggle('fix', scrollY > 0 && j.getBoundingClientRect().top <= 12); }, {passive:true});
 
 /* Wischen zwischen den Seiten */
 let sx = 0, sy = 0, st = 0, sok = false;

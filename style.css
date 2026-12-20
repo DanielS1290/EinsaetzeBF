@@ -112,6 +112,10 @@
   .jahr button{margin:0;height:50px}
   .jahr .pf{padding:0;font-size:24px;line-height:1}
   .jahr .pf:disabled{opacity:.3}
+  #t-dash .jahr{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:5;pointer-events:none}
+  #t-dash .jahr button{pointer-events:auto;transition:opacity .15s}
+  #t-dash .jahr.fix .pf{opacity:0;pointer-events:none}
+  #t-dash .jahr.fix #jbtn{background:#33363d;box-shadow:0 4px 16px rgba(0,0,0,.6);height:42px}
   #pbtn,#jbtn{text-align:center;font-size:18px;font-weight:800;padding:0}
   .opts+.opts{margin-top:8px}
   .sheet-in .mid button{text-align:center}
