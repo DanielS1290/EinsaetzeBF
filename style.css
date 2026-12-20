@@ -97,6 +97,10 @@
   .l2 .lg span{overflow:hidden;text-overflow:ellipsis}
   .l2 .lg b{min-width:28px}
   .l2 .lg em{min-width:32px}
+  #c-fu .l2 .lg,#c-efu .l2 .lg{justify-content:center}
+  #c-fu .l2 .lg span,#c-efu .l2 .lg span{flex:none;min-width:30px;text-align:left}
+  #c-fu .l2 .lg b,#c-efu .l2 .lg b{min-width:20px}
+  #c-fu .l2 .lg,#c-efu .l2 .lg{gap:5px}
   .sel{display:flex;justify-content:space-between;align-items:center;text-align:left;margin:0;font-weight:400;cursor:pointer}
   .sel:after{content:'';width:8px;height:8px;border-right:2px solid #9a9ca4;border-bottom:2px solid #9a9ca4;transform:rotate(45deg);margin:-4px 4px 0 0}
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
