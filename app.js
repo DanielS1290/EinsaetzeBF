@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.20-4';
+const VERSION = '26.12.20-5';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -852,16 +852,16 @@ function halten(el, cb){
 const notizen = () => { const m = {}; events().filter(k => k.type === 'notiz').forEach(k => { if (k.text) m[k.datum] = k.text; else delete m[k.datum]; }); return m; };   // freie Bemerkung je Tag, neuester Eintrag gilt
 function tagInfo(d){
   const ds = alleDienste().filter(x => x.d === d), fr = freiTage().filter(x => x.d === d);
-  const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
+  const dienst = x => { const t = schichtVon(x, ds); return `<div style="margin:12px 4px 0;text-align:center"><div style="font-weight:700">${t ? (t === 'tag' ? 'Tag' : 'Nacht') + SEP : ''}FRW ${esc(x.w)}${SEP}<span style="color:${fzCol(x.f)}">${esc(x.f)}</span>${SEP}<span style="color:${fuCol(x.fu)}">${esc(x.fu)}</span></div>`
     + `<div style="margin-top:4px">${x.e.length ? x.e.map(t => `<span style="color:${stCol(t)};margin-right:10px;white-space:nowrap">${esc(t)}</span>`).join('') : '<span class="mut">Keine Einsätze</span>'}</div></div>`; };
-  const frei = x => `<div style="margin:12px 4px 0;font-weight:700">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
+  const frei = x => `<div style="margin:12px 4px 0;font-weight:700;text-align:center">${abwSpan(x.art)}${x.kom ? SEP + esc(x.kom) : ''}</div>`;
   const plan = planDaten()[d];
   const pk = (events().filter(k => k.type === 'plan' && k.datum === d).pop() || {}).kommentar || '';
   const leer = !ds.length && !fr.length, nt = notizen()[d] || '';
   $('dopts').innerHTML = `<div class="sheet-t hx"><span>${wdLabel(d)}</span><button type="button" class="xc" id="ti-x" aria-label="Schließen">✕</button></div>`
     + schichtOrdnung(ds).map(dienst).join('') + fr.map(frei).join('')
-    + (nt || pk ? `<div style="margin:12px 4px 0;white-space:pre-wrap">${esc(nt || pk)}</div>` : '')
-    + (leer && (plan || !(nt || pk)) ? `<div class="mut" style="margin:12px 4px 0">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
+    + (nt || pk ? `<div style="margin:12px 4px 0;white-space:pre-wrap;text-align:center">${esc(nt || pk)}</div>` : '')
+    + (leer && (plan || !(nt || pk)) ? `<div class="mut" style="margin:12px 4px 0;text-align:center">${plan ? 'Plan: ' + esc(/^\d/.test(plan) ? 'FRW ' + plan : plan) : 'Kein Eintrag'}</div>` : '')
     + `<button type="button" id="ti-ok" style="margin-top:18px;text-align:center">Schließen</button>`;
   $('dsheet').hidden = false;
   $('dsheet').querySelector('.sheet-in').scrollTop = 0;
@@ -1106,6 +1106,7 @@ document.addEventListener('touchend', e => {
   sok = false;
   const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
   if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6 || Date.now() - st > 700) return;
+  if (curTab() === 't-plan') { (dx < 0 ? $('pvor') : $('pzur')).click(); return; }   // Dienstplan: Wischen wechselt das Jahr
   if (curTab() === 't-dash') { (dx < 0 ? $('jvor') : $('jzur')).click(); return; }   // Dashboard: Wischen wechselt das Jahr (wie in der FF-App)
   const i = TABS.indexOf(curTab()) + (dx < 0 ? 1 : -1);
   if (i >= 0 && i < TABS.length) tab(TABS[i], dx < 0 ? 1 : -1);
