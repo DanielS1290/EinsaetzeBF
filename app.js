@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.20-5';
+const VERSION = '26.12.21-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -799,6 +799,7 @@ function planDaten(){   // Excel als Grundlage; was in der App erfasst oder geä
   events().filter(k => k.type === 'plan').forEach(k => { if (k.leer) delete m[k.datum]; else m[k.datum] = String(k.wache); });   // eigene Plan-Eingabe gilt auch an erfassten Tagen
   return m;
 }
+const WEISS_TAGE = new Set(Object.entries({2021:'0523 0603 0710 0924 1017 1028 1110',2022:'0120 0124 0303 0307 0401 0403 0430 0521 0526 0530 0620 0717 0720 0723 0726 0728 0813 0831 0924 1007 1009 1018 1114 1209 1230',2023:'0104 0112 0125 0218 0501 0507 0518 0526 0531 0608 0621 0707 0709 0712 0718 0720 0808 0904 0929 1007 1022 1102 1115 1209 1224 1227 1230',2024:'0102 0120 0129 0315 0320 0328 0410 0528 0624 0709 0711 0715 0721 0822 0826 0830 0901 0907 0910 0912 0928 1011 1013 1016 1022 1118 1213 1226 1230',2025:'0105 0116 0222 0414 0719 0908 1003 1026 1106 1119 1213',2026:'0106 0227 0402 0509 0602 0629 0816 0827 0909 1003 1027 1102 1218',2027:'0110 0121 0203 0227 0419 0514 0606 0617 0630 0817 0913 1031 1124 1218'}).flatMap(([y, s]) => s.split(' ').map(t => y + '-' + t.slice(0,2) + '-' + t.slice(2))));   // Tage mit weiß-roter Schraffur in der Excel-Dienstplanübersicht (nicht grün-rot = AGZ)
 let planJahr = heute().slice(0,4);
 const planJahre = m => [...new Set([heute().slice(0,4), ...Object.keys(m).map(d => d.slice(0,4))])].sort().reverse();
 function renderPlan(){
@@ -812,7 +813,7 @@ function renderPlan(){
     for (let mo = 0; mo < 12; mo++) {
       if (d > new Date(Date.UTC(+y, mo+1, 0)).getUTCDate()) { h += '<i class="no"></i>'; continue; }
       const key = `${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, c = m[key], wi = wdIdx(key);
-      const cls = (key === heute() ? ' now' : '');
+      const cls = (key === heute() ? ' now' : '') + (WEISS_TAGE.has(key) ? ' wr' : '');
       if (c) {
         c.split('/').forEach(p => cnt[p] = (cnt[p]||0) + 1);
         const col = planCol(c.split('/')[0]);
