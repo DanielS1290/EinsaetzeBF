@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.21-2';
+const VERSION = '26.12.23-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -422,11 +422,13 @@ function naechsterDienst(){
   return numDay(n);
 }
 // Dienst läuft von 07:00 bis 07:00 des Folgetags: bis dahin bleibt der aktuelle Dienst im Datumsfeld, danach der nächste
+// Tag mit Dienstfrei-Kürzel (RB, AGZ, U, AGU, AGF, BSF, RDF, K): gilt für den ganzen Tag, dort kommt kein neuer Dienst mehr dazu
+const istFrei = d => freiTage().some(x => x.d === d && x.art) || alleDienste().some(x => x.d === d && (x.art || x.u));
 function aktuellerDienst(){
   const ph = rhythmPhase(), now = new Date();
   let n = dayNum(heute()) - (now.getHours() < 7 ? 1 : 0);
-  if (imZyklus(n, ph)) return numDay(n);
-  do n++; while (!imZyklus(n, ph));
+  if (imZyklus(n, ph) && !istFrei(numDay(n))) return numDay(n);
+  do n++; while (!imZyklus(n, ph) || istFrei(numDay(n)));
   return numDay(n);
 }
 const datumListe = () => [naechsterDienst(), ...schichten()];
