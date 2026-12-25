@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1b1c20">
+<meta name="theme-color" content="#121317">
 <title>Einsätze BF</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -90,27 +90,33 @@
 </section>
 
 <section id="t-set">
-  <h2 style="margin-top:6px">Einstellungen</h2>
+  <h1>Einstellungen</h1>
+  <div class="card">
   <label>Repo (Besitzer/Name)</label>
   <input id="repo" placeholder="DanielS1290/EinsaetzeBF_data">
   <label>GitHub-Token</label>
   <input id="token" type="password" placeholder="github_pat_...">
+  </div>
 
+  <div class="card">
   <h2>Anzeige</h2>
-  <label><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
+  <label class="chk"><input id="fsauto" type="checkbox"> Vollbild beim ersten Antippen</label>
   <button type="button" id="fsbtn">Vollbild ein/aus</button>
+  </div>
 
+  <div class="card">
   <h2>Repository</h2>
   <button id="sichern" class="primary">Jetzt sichern</button>
   <button id="restore">Daten aus Repo wiederherstellen</button>
-  <label style="margin-top:16px"><input id="auto" type="checkbox"> Beim Öffnen automatisch übertragen</label>
+  <label class="chk"><input id="auto" type="checkbox"> Beim Öffnen automatisch übertragen</label>
   <button id="save">Speichern</button>
   <a class="lnk" href="https://github.com/DanielS1290/EinsaetzeBF_data" target="_blank" rel="noopener">Repo öffnen</a>
   <div class="mut" style="margin-top:12px">
     Gesichert werden alle lokalen Einträge (<code>backup/daten.json</code>) im privaten Daten-Repo. Die App selbst liegt auf GitHub Pages und aktualisiert sich beim Start automatisch.
   </div>
   <div class="mut" style="margin-top:12px;line-height:1.7" id="lastsave"></div>
-  <div class="mut" style="margin-top:16px" id="ver"></div>
+  </div>
+  <div class="mut" style="margin-top:16px;text-align:center" id="ver"></div>
 </section>
 
 <div id="dsheet" class="sheet" hidden><div class="sheet-in"><div id="dopts"></div></div></div>
@@ -118,11 +124,11 @@
 <div id="psheet" class="sheet top" hidden><div class="sheet-in"><div id="popts"></div></div></div>
 
 <nav>
-  <button data-tab="t-dash">Dashboard</button>
-  <button data-tab="t-erf" class="on">Erfassen</button>
-  <button data-tab="t-dienste">Dienste</button>
-  <button data-tab="t-plan">Dienstplan</button>
-  <button data-tab="t-set" class="ico" aria-label="Sicherung und Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  <button data-tab="t-dash"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></span>Dashboard</button>
+  <button data-tab="t-erf" class="on"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8M8 12h8M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z"/></svg></span>Erfassen</button>
+  <button data-tab="t-dienste"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span>Dienste</button>
+  <button data-tab="t-plan"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4"/></svg></span>Dienstplan</button>
+  <button data-tab="t-set" class="ico" aria-label="Sicherung und Einstellungen"><span class="ni"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:0 auto"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></button>
 </nav>
 
 <div id="setup" hidden><div class="box">

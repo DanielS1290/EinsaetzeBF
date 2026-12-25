@@ -1,5 +1,5 @@
 
-const VERSION = '26.12.23-1';
+const VERSION = '26.12.25-1';
 
 // Historie aus der Excel (Blatt „Daten“); u:1 = Datum in der Excel leer (Datum der Vorzeile übernommen)
 let HIST = [];   // Historie und Dienstplan kommen aus dem privaten Daten-Repo (stammdaten.json)
@@ -169,7 +169,7 @@ function donut(items, cols, stack){
     } else {
       const big = ang > Math.PI ? 1 : 0;
       const [x0,y0]=p(a0,R), [x1,y1]=p(a1,R), [x2,y2]=p(a1,r), [x3,y3]=p(a0,r);
-      svg += `<path d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z" fill="${col}" stroke="#26282e" stroke-width="1.5"/>`;
+      svg += `<path d="M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z" fill="${col}" stroke="#1e2026" stroke-width="1.5"/>`;
     }
     a0 = a1;
   });
@@ -325,12 +325,12 @@ function heatmap(year, all){
     const dim = new Date(Date.UTC(+year, mo+1, 0)).getUTCDate();
     for (let d = 1; d <= dim; d++) {
       const key = `${year}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-      const c = key in m ? HEAT[Math.min(m[key], 5)] : '#23252b';
+      const c = key in m ? HEAT[Math.min(m[key], 5)] : '#15161a';
       s += `<rect x="${pl + (d-1)*cw + 0.6}" y="${y}" width="${cw-1.2}" height="${rh-2.5}" rx="2" fill="${c}"/>`;
     }
   }
   const leg = ['kein Dienst', '0', '1', '2', '3', '4', '5+'].map((l,i) =>
-    `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><i style="width:11px;height:11px;border-radius:3px;display:inline-block;background:${i ? HEAT[i-1] : '#23252b'}"></i>${l}</span>`).join('');
+    `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap"><i style="width:11px;height:11px;border-radius:3px;display:inline-block;background:${i ? HEAT[i-1] : '#15161a'}"></i>${l}</span>`).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg><div class="mut" style="margin-top:8px">Einsätze pro Dienst</div><div class="mut" style="margin-top:4px;line-height:1.9">${leg}</div>`;
 }
 
@@ -373,7 +373,7 @@ function renderStat(){
   const wt = WTN.map(() => ({dn:0, ein:0})), mm = MON.map(() => ({dn:0, ein:0}));
   T.forEach(t => { const a = wt[wdIdx(t.d)], b = mm[Number(t.d.slice(5,7)) - 1]; a.dn++; a.ein += t.ein; b.dn++; b.ein += t.ein; });
   $('s-wt').innerHTML = colChart(wt.map((o,i) => ({l:WTN[i], v:o.dn ? o.ein/o.dn : 0, s:o.dn + '×', c:'#3b82f6'})));
-  $('s-mo').innerHTML = colChart(mm.map((o,i) => ({l:MON[i], v:o.dn ? o.ein/o.dn : 0, s:o.dn + '×', c:'#f97316'})));
+  $('s-mo').innerHTML = colChart(mm.map((o,i) => ({l:MON[i], v:o.dn ? o.ein/o.dn : 0, s:o.dn + '×', c:'#3b82f6'})));
 
   /* Einsätze pro Dienst (Verteilung), Farben wie im Kalender */
   const vt = [0,0,0,0,0,0];
@@ -474,7 +474,7 @@ function openSheet(title, groups, cb, tc){
       `<button type="button" data-v="${esc(it.v)}" class="${it.on ? 'on' : ''}"${it.c ? ` style="color:${it.c};--tc:${it.c}"` : ''}>${esc(it.t)}</button>`).join('') + '</div>';
   });
   $('popts').innerHTML = h;
-  $('popts').className = ['Dienstfrei','Wache','Fahrzeug','Funktion'].includes(title) ? 'mid' : '';
+  $('popts').className = ['Dienstfrei','Wache','Fahrzeug','Funktion','Jahr','Zeitraum'].includes(title) ? 'mid' : '';
   if (['Wache','Fahrzeug','Funktion'].includes(title)) $('popts').classList.add('big');   // fette Schrift, gewählter Eintrag mit Rahmen in Textfarbe
   $('psheet').hidden = false;
   $('psheet').querySelector('.sheet-in').scrollTop = 0;

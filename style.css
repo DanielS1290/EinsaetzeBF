@@ -200,3 +200,67 @@
 #setup button.primary{margin-top:18px}
 #setup .mut{font-size:13px;line-height:1.6;margin-top:12px}
 #su-msg{margin-top:14px;color:#ff7b7b;font-size:14px;white-space:pre-wrap}
+
+/* ==== Design-Schicht (wie Einsätze FF ab 26.12.25): nur Optik, liegt über den Grundregeln ==== */
+:root{--bg:#121317;--card:#1e2026;--line:#2c2f37;--mut:#9ca0ab;--edge:rgba(255,255,255,.065);--soft:#2a2d35}
+h1,h2{letter-spacing:-.015em}
+h1{font-size:23px}
+h3{letter-spacing:-.01em;text-align:center}
+button{transition:transform .12s,background-color .2s,filter .12s;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){transform:scale(.97);filter:brightness(1.12)}
+button.primary,#ed-ok,#pd-ok{background:linear-gradient(180deg,#3b77f2,#2560e6)!important;box-shadow:0 6px 18px rgba(37,99,235,.32)}
+
+/* Karten und Kennzahlen */
+.card,.kpi{box-shadow:inset 0 0 0 1px var(--edge),0 10px 26px rgba(0,0,0,.28)}
+.kpi{padding:14px 6px 12px}
+.kpi b{font-size:31px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile,.seg button:not(.on),code,button.del{background:var(--soft)}
+
+/* Jahreswahl als eine Leiste (Dashboard und Dienstplan) */
+.jahr{width:fit-content;margin:0 auto;grid-template-columns:52px 170px 52px;gap:4px;padding:5px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .15s,box-shadow .15s}
+.jahr button{height:44px;border-radius:999px;background:transparent}
+.jahr #jbtn,.jahr #pbtn{background:var(--soft);font-size:19px}
+/* beim Scrollen bleibt nur die Jahres-Bubble stehen */
+#t-dash .jahr.fix{background:transparent;box-shadow:none}
+#t-dash .jahr.fix #jbtn{height:44px;background:#2f323b;box-shadow:inset 0 0 0 1px var(--edge),0 6px 20px rgba(0,0,0,.6)}
+
+/* Erfassen: Räder, Auswahlknöpfe und Eingaben */
+section .wheel,section .sel,section .txt{box-shadow:inset 0 0 0 1px var(--edge)}
+section .txt{background:var(--card)}
+#setup input{box-shadow:inset 0 0 0 1px var(--edge)}
+#mehr{box-shadow:inset 0 0 0 1px var(--edge)}
+
+/* Dienstplan */
+.pg i{background:var(--card);color:#7a7d87}
+.pg i.we{background:#30333c}
+
+/* Untere Leiste mit Symbolen, fünf gleich breite Felder */
+nav{z-index:30;background:rgba(18,19,23,.96);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top-color:var(--edge)}
+nav button,nav button.ico{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 0 8px;border-top:0;font-size:11.5px}
+nav button:active:not(:disabled){transform:none}
+nav .ni{display:flex;align-items:center;justify-content:center;width:56px;height:30px;border-radius:999px;transition:background-color .2s,color .2s}
+nav .ni svg{width:21px;height:21px;display:block}
+nav button.on .ni{background:rgba(59,130,246,.22);color:#8ab4ff}
+
+/* Einstellungen als Gruppen, Schalter statt Häkchen */
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:15px}
+.chk input{margin:0;flex:none}
+#t-set .card{padding:16px}
+#t-set .card h2{margin:0 0 12px;font-size:17px}
+#t-set .card h2+button{margin-top:0}
+#t-set .card label:first-of-type{margin-top:0}
+#t-set .card input:not([type=checkbox]),#t-set .card button:not(.primary),#t-set .card a.lnk{background:var(--soft)}
+#t-set .card label.chk{margin:14px 0 4px}
+#t-set .card h2+label.chk{margin-top:0}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;width:44px;height:26px;padding:0;border-radius:999px;background:#3a3e49;cursor:pointer;transition:background-color .2s}
+input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+input[type=checkbox]:checked{background:var(--blue)}
+input[type=checkbox]:checked::after{transform:translateX(18px)}
+
+/* Fenster: weich einblenden, Hintergrund unscharf */
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes dim{from{opacity:0}to{opacity:1}}
+.sheet{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:dim .18s ease-out}
+.sheet-in{box-shadow:inset 0 0 0 1px var(--edge),0 24px 60px rgba(0,0,0,.55);animation:pop .22s cubic-bezier(.2,.8,.3,1)}
+.sheet-in button.xc{border-radius:50%}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
